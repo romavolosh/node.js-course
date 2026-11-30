@@ -1,0 +1,15 @@
+--- hook ---
+#!/bin/sh
+# Gate for git commit: format, lint, boundaries, smoke test, build, spec.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+echo "pre-commit: make check"
+make check
+--- commit ---
+exit=1
+pre-commit: make check
+./node_modules/.bin/prettier --check .
+Checking formatting...
+[warn] src/dirty-proof.js
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+make[1]: *** [format] Error 1

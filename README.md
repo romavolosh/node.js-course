@@ -26,5 +26,7 @@ make prove-hook
 ## Документи
 
 - [spec.md](spec.md) — модулі, дані, сценарії, критерії
+- [DEFENSE.md](DEFENSE.md) — точка входу для рев'ю
+- [adr/](adr/) — межі модулів і набір інструментів
 - [standards/](standards/) — формат spec, ADR, Definition of Done, перевірки
 - [ai/](ai/) — промпти і аудит першого проходу

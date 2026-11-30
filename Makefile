@@ -1,4 +1,4 @@
-.PHONY: help hooks check format lint boundaries deps test build spec prove-hook report
+.PHONY: help hooks check format lint boundaries deps test build spec defense prove-hook report
 
 help:
 	@printf '%s\n' \
@@ -34,7 +34,10 @@ build:
 spec:
 	node scripts/check-spec.js
 
-check: format lint boundaries deps test build spec
+defense:
+	node scripts/check-defense.js
+
+check: format lint boundaries deps test build spec defense
 
 report: check
 	mkdir -p reports

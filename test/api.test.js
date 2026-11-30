@@ -131,6 +131,24 @@ test('intake, notify and claim keep the shelf and the ledger', async () => {
   });
 });
 
+test('listing parcels reads the store once', async () => {
+  await withDesk(async ({ port, store }) => {
+    await seed(port, { id: 's1', code: 'A-1', capacity: 3 });
+    for (const id of ['p1', 'p2', 'p3']) {
+      const created = await call(port, '/parcels', {
+        method: 'POST',
+        body: parcelBody(id),
+      });
+      assert.equal(created.status, 201);
+    }
+    store.resetReads();
+    const list = await call(port, '/parcels');
+    assert.equal(list.body.length, 3);
+    assert.equal(list.body[0].residentName, 'Олена Коваль');
+    assert.equal(store.reads(), 1);
+  });
+});
+
 test('expire frees the shelf', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

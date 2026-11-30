@@ -36,16 +36,6 @@ export function createMemoryStore() {
     };
   }
 
-  function loadResident(id) {
-    read();
-    return residents.get(id);
-  }
-
-  function loadShelf(id) {
-    read();
-    return shelves.get(id);
-  }
-
   function guardTransition(parcel, to) {
     try {
       assertTransition(parcel.status, to);
@@ -192,11 +182,7 @@ export function createMemoryStore() {
     async listParcels() {
       log('info', 'store.listParcels', { result: 'ok' });
       read();
-      return [...parcels.values()].map((parcel) => {
-        loadResident(parcel.residentId);
-        loadShelf(parcel.shelfId);
-        return view(parcel);
-      });
+      return [...parcels.values()].map((parcel) => view(parcel));
     },
 
     async getShelf(id) {

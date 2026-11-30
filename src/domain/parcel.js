@@ -5,7 +5,7 @@ export const STATUSES = Object.freeze([
   'expired',
 ]);
 
-const TRANSITIONS = Object.freeze({
+export const TRANSITIONS = Object.freeze({
   received: Object.freeze(['notified', 'claimed', 'expired']),
   notified: Object.freeze(['claimed', 'expired']),
   claimed: Object.freeze([]),

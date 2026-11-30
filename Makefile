@@ -34,6 +34,10 @@ test-db:
 	node scripts/ensure-db.js
 	node --test --test-concurrency=1 --test-reporter spec test/db.test.js
 
+mutation:
+	./node_modules/.bin/stryker run
+	node scripts/write-mutation-report.js
+
 db:
 	docker compose up -d --wait
 

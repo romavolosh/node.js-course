@@ -29,6 +29,7 @@ CI. Для бази вручну: `make db`
 Індекси, дані і seed — окремі команди `scripts/apply-sql.js`. Трафік тримає
 `scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
 `stage` збирає образ на `main` і не бачить адресу бази stage.
+`node scripts/stage-watch.js` підхоплює `origin/main` і перезапускає процес.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 

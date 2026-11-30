@@ -265,6 +265,16 @@ test('an idempotency key cannot be reused for another operation', async () => {
   });
 });
 
+test('the desk page is html and does not require an actor', async () => {
+  await withDesk(async ({ port }) => {
+    const response = await fetch(`http://127.0.0.1:${port}/desk`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /text\/html/);
+    const html = await response.text();
+    assert.match(html, /Стійка Hold/);
+  });
+});
+
 test('an illegal transition leaves status and ledger', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

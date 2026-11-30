@@ -28,11 +28,19 @@ deps:
 
 test:
 	node scripts/ensure-db.js
-	node --test --test-concurrency=1 --test-reporter spec test/parcel.test.js test/api.test.js test/db.test.js test/e2e.test.js test/release.test.js test/edge.test.js
+	node --test --test-concurrency=1 --test-reporter spec test/parcel.test.js test/api.test.js test/db.test.js test/e2e.test.js test/release.test.js test/edge.test.js test/ledger.test.js
 
 test-db:
 	node scripts/ensure-db.js
 	node --test --test-concurrency=1 --test-reporter spec test/db.test.js
+
+load:
+	node scripts/ensure-db.js
+	node scripts/load.js
+
+profile:
+	node scripts/ensure-db.js
+	node scripts/profile.js
 
 mutation:
 	./node_modules/.bin/stryker run
@@ -42,6 +50,7 @@ db:
 	docker compose up -d --wait
 
 build:
+	./node_modules/.bin/tsc -p packages/ledger/tsconfig.json
 	node scripts/build.js
 
 spec:

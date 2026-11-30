@@ -1,12 +1,14 @@
 result=ok
-version=34963aa7eea9dc02bda654b6b66f482e3aa21563
+version=53538b5a28a9bb3fc07eac7e9acdce7ec2b74d7f
 node=v25.2.1
-branch=lab-04-release
+branch=lab-05-performance
 hold@0.1.0 /Users/ripiterhome/Desktop/node
 ├── @eslint/js@10.0.1
+├── @hold/ledger@0.1.0 -> ./packages/ledger
 ├── @stryker-mutator/core@10.1.1
 ├── eslint@10.16.0
 ├── globals@17.14.0
 ├── pg@8.23.1
-└── prettier@3.10.1
+├── prettier@3.10.1
+└── typescript@7.0.2
 

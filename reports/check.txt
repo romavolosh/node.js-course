@@ -1,7 +1,7 @@
 result=ok
-version=98ef6628d402672fe516a14b9e20305f0c8fa444
+version=34963aa7eea9dc02bda654b6b66f482e3aa21563
 node=v25.2.1
-branch=lab-03-testing
+branch=lab-04-release
 hold@0.1.0 /Users/ripiterhome/Desktop/node
 ├── @eslint/js@10.0.1
 ├── @stryker-mutator/core@10.1.1

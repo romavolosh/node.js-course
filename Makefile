@@ -1,9 +1,9 @@
-.PHONY: help hooks check format lint boundaries test build spec prove-hook report
+.PHONY: help hooks check format lint boundaries deps test build spec prove-hook report
 
 help:
 	@printf '%s\n' \
 		'make hooks       поставити гачки commit і push' \
-		'make check       формат, лінтер, межі, тест, збірка, spec' \
+		'make check       формат, лінтер, межі, залежності, тест, збірка, spec' \
 		'make report      записати reports/check.txt' \
 		'make prove-hook  показати, що брудний коміт відхилено'
 
@@ -22,6 +22,9 @@ lint:
 boundaries:
 	node scripts/check-boundaries.js
 
+deps:
+	node scripts/check-deps.js
+
 test:
 	node --test --test-reporter spec
 
@@ -31,7 +34,7 @@ build:
 spec:
 	node scripts/check-spec.js
 
-check: format lint boundaries test build spec
+check: format lint boundaries deps test build spec
 
 report: check
 	mkdir -p reports

@@ -1,3 +1,4 @@
+import { createLedger } from '@hold/ledger';
 import { assertInitial, assertTransition } from '../domain/parcel.js';
 import { sql } from '../db/sql.js';
 import { problem } from '../errors.js';
@@ -306,25 +307,12 @@ export function createPostgresStore(pool) {
     async listParcels() {
       log('info', 'store.listParcels', { result: 'ok' });
       return tx(async (client) => {
-        const found = await query(
-          client,
-          sql`SELECT p.id, p.resident_id, p.shelf_id, p.carrier_code, p.status,
-                     p.received_at, r.name AS resident_name, s.code AS shelf_code,
-                     COALESCE(
-                       json_agg(
-                         json_build_object('type', e.type, 'at', e.at)
-                         ORDER BY e.id
-                       ) FILTER (WHERE e.id IS NOT NULL),
-                       '[]'::json
-                     ) AS events
-              FROM parcels p
-              JOIN residents r ON r.id = p.resident_id
-              JOIN shelves s ON s.id = p.shelf_id
-              LEFT JOIN events e ON e.parcel_id = p.id
-              GROUP BY p.id, r.name, s.code
-              ORDER BY p.received_at, p.id`,
-        );
-        return found.rows.map((row) => present(row, row.events));
+        const ledger = createLedger({
+          query(text, values) {
+            return query(client, { text, values });
+          },
+        });
+        return ledger.list();
       });
     },
 

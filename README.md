@@ -30,6 +30,9 @@ CI. Для бази вручну: `make db`
 `scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
 `stage` збирає образ на `main` і не бачить адресу бази stage.
 `node scripts/stage-watch.js` підхоплює `origin/main` і перезапускає процес.
+`make load` міряє список на 3000 посилках і пише `reports/load.md`.
+`make profile` міряє сторінку `/desk` і пише `reports/lighthouse.md`.
+Список збирає `@hold/ledger`: сховище передає йому функцію запиту.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 

@@ -24,9 +24,34 @@ export function createHttpServer({ hold, writeLog, version = 'dev' }) {
     requestContext.run({ businessProcessId, actor, writeLog }, async () => {
       try {
         log('info', 'request', { method: req.method, url: req.url });
-        if (req.method === 'GET' && req.url.split('?')[0] === '/version') {
+        const path = req.url.split('?')[0];
+        if (req.method === 'GET' && path === '/version') {
           log('info', 'response', { status: 200, result: 'ok' });
           send(res, 200, { sha: version }, businessProcessId);
+          return;
+        }
+        if (req.method === 'GET' && path === '/desk') {
+          log('info', 'response', { status: 200, result: 'ok' });
+          res.writeHead(200, {
+            'content-type': 'text/html; charset=utf-8',
+            'x-business-process-id': businessProcessId,
+          });
+          res.end(`<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <title>Hold</title>
+</head>
+<body>
+  <h1>Стійка Hold</h1>
+  <p>Журнал посилок. Версія <span id="sha"></span>.</p>
+  <script>
+    fetch('/version').then((response) => response.json()).then((body) => {
+      document.querySelector('#sha').textContent = body.sha;
+    });
+  </script>
+</body>
+</html>`);
           return;
         }
         const result = await dispatch(hold, req);

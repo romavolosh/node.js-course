@@ -1,8 +1,14 @@
 {
-  "claim.js": ["parcel.js"],
-  "index.js": ["claim.js", "intake.js", "ledger.js", "registry.js"],
-  "intake.js": ["parcel.js"],
-  "ledger.js": [],
-  "parcel.js": [],
-  "registry.js": []
+  "context.js": [],
+  "db/pool.js": ["context.js", "log.js", "pg"],
+  "db/sql.js": [],
+  "domain/parcel.js": [],
+  "errors.js": [],
+  "http/routes.js": ["errors.js"],
+  "http/server.js": ["context.js", "http/routes.js", "log.js"],
+  "index.js": ["http/server.js", "services/hold.js", "stores/memory.js"],
+  "log.js": ["context.js"],
+  "services/hold.js": ["context.js", "errors.js", "log.js"],
+  "stores/memory.js": ["domain/parcel.js", "errors.js", "log.js"],
+  "stores/postgres.js": ["db/sql.js", "domain/parcel.js", "errors.js", "log.js"]
 }

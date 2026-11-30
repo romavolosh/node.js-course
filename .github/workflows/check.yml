@@ -7,6 +7,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hold
+          POSTGRES_PASSWORD: hold
+          POSTGRES_DB: hold
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U hold -d hold"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://hold:hold@127.0.0.1:55432/hold
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -226,6 +226,22 @@ test('the same idempotency key does not claim twice', async () => {
   });
 });
 
+test('a store failure during intake does not take the slot', async () => {
+  await withDesk(async ({ port, store }) => {
+    await seed(port);
+    store.failNext();
+    const failed = await call(port, '/parcels', {
+      method: 'POST',
+      requestId: 'bp-fail',
+      body: parcelBody('p1'),
+    });
+    assert.equal(failed.status, 503);
+    assert.equal(failed.body.code, 'store_unavailable');
+    assert.equal((await call(port, '/shelves/s1')).body.used, 0);
+    assert.deepEqual((await call(port, '/parcels')).body, []);
+  });
+});
+
 test('an illegal transition leaves status and ledger', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

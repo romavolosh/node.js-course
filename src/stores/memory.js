@@ -146,11 +146,12 @@ export function createMemoryStore() {
       } catch (error) {
         throw problem(400, 'bad_status', error.message);
       }
-      shelf.used += 1;
       if (broken) {
         broken = false;
+        log('error', 'store.receive', { parcelId: input.id, result: 'fail' });
         throw problem(503, 'store_unavailable', 'store unavailable');
       }
+      shelf.used += 1;
       const parcel = {
         id: input.id,
         residentId: input.residentId,

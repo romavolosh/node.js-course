@@ -25,9 +25,9 @@ set -e
 
 mkdir -p reports
 {
-  printf '--- hook ---\n'
+  printf '%s\n' '--- hook ---'
   cat .githooks/pre-commit
-  printf '--- commit ---\n'
+  printf '%s\n' '--- commit ---'
   printf 'exit=%s\n' "$code"
   printf '%s\n' "$output"
 } >reports/hook-block.txt

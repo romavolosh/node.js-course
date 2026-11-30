@@ -1,0 +1,7 @@
+{
+  "claim.js": [],
+  "index.js": ["claim.js", "intake.js", "ledger.js", "registry.js"],
+  "intake.js": [],
+  "ledger.js": [],
+  "registry.js": []
+}

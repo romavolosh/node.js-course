@@ -33,6 +33,20 @@ requireText(
 );
 
 requireText(
+  'DEFENSE-03.md',
+  [
+    '## 1. Що і навіщо',
+    '## 2. Топ-3 розбіжності',
+    '## 3. Ключове рішення',
+    '## 4. Перевірка',
+    'make test',
+    'make mutation',
+    'reports/mutation.md',
+  ],
+  4000,
+);
+
+requireText(
   'DEFENSE-02.md',
   [
     '## 1. Що і навіщо',

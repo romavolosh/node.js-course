@@ -10,7 +10,7 @@ CI викликає ту саму ціль.
 | Статичний аналіз | `eslint .`                         | рекомендовані правила ESLint                                                             |
 | Межі модулів     | `node scripts/check-boundaries.js` | імпорт поза `standards/boundaries.json`                                                  |
 | Smoke            | `node --test --test-reporter spec` | заборонений перехід проходить або слід у журналі чи на полиці не збігається зі сценарієм |
-| Збірка           | `node scripts/build.js`            | ненульовий код виходу                                                                    |
+| Збірка           | `node scripts/build.js`            | синтаксична помилка JS або скрипт не пише `dist/build.json`                              |
 | Форма spec       | `node scripts/check-spec.js`       | немає розділу або файл довший за сторінку                                                |
 
 Окремо, не в `make check`:

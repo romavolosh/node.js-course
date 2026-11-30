@@ -1,22 +1,10 @@
-import { createClaim } from './claim.js';
-import { createIntake } from './intake.js';
-import { createLedger } from './ledger.js';
-import { createRegistry } from './registry.js';
+import { createHttpServer } from './http/server.js';
+import { createHold } from './services/hold.js';
+import { createMemoryStore } from './stores/memory.js';
 
-export function createApp() {
-  const parcels = new Map();
-  const registry = createRegistry();
-  const ledger = createLedger();
-
-  return {
-    registry,
-    ledger,
-    intake: createIntake({ parcels, registry, ledger }),
-    claim: createClaim({ parcels, registry, ledger }),
-    parcel(id) {
-      const found = parcels.get(id);
-      if (!found) throw new Error(`unknown parcel ${id}`);
-      return { ...found };
-    },
-  };
+export function createApp({ store, writeLog } = {}) {
+  const selected = store ?? createMemoryStore();
+  const hold = createHold(selected);
+  const server = createHttpServer({ hold, writeLog });
+  return { server, store: selected };
 }

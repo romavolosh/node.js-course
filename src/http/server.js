@@ -1,0 +1,38 @@
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+import { requestContext } from '../context.js';
+import { log } from '../log.js';
+import { dispatch } from './routes.js';
+
+function header(req, name) {
+  const value = req.headers[name];
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function send(res, status, body, businessProcessId) {
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'x-business-process-id': businessProcessId,
+  });
+  res.end(JSON.stringify(body));
+}
+
+export function createHttpServer({ hold, writeLog }) {
+  return createServer((req, res) => {
+    const businessProcessId = header(req, 'x-request-id') || randomUUID();
+    const actor = header(req, 'x-actor');
+    requestContext.run({ businessProcessId, actor, writeLog }, async () => {
+      try {
+        log('info', 'request', { method: req.method, url: req.url });
+        const result = await dispatch(hold, req);
+        log('info', 'response', { status: result.status, result: 'ok' });
+        send(res, result.status, result.body, businessProcessId);
+      } catch (error) {
+        const status = Number.isInteger(error.status) ? error.status : 500;
+        const code = error.code ?? 'internal';
+        log('error', 'response', { status, code, result: 'fail' });
+        send(res, status, { error: error.message, code }, businessProcessId);
+      }
+    });
+  });
+}

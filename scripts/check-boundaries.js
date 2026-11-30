@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -7,9 +7,22 @@ const allowed = JSON.parse(
   readFileSync(join(root, 'standards', 'boundaries.json'), 'utf8'),
 );
 const srcDir = join(root, 'src');
-const files = readdirSync(srcDir)
-  .filter((name) => name.endsWith('.js'))
-  .sort();
+
+function walk(dir, prefix = '') {
+  const found = [];
+  for (const name of readdirSync(dir).sort()) {
+    const full = join(dir, name);
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (statSync(full).isDirectory()) {
+      found.push(...walk(full, rel));
+    } else if (name.endsWith('.js')) {
+      found.push(rel);
+    }
+  }
+  return found;
+}
+
+const files = walk(srcDir);
 const expected = Object.keys(allowed).sort();
 
 if (files.join() !== expected.join()) {
@@ -22,6 +35,12 @@ if (files.join() !== expected.join()) {
 const fromRe = /from\s+['"]([^'"]+)['"]/g;
 let failed = false;
 
+function resolveImport(file, specifier) {
+  const resolved = posix.normalize(posix.join(posix.dirname(file), specifier));
+  if (resolved.startsWith('..') || !resolved.endsWith('.js')) return null;
+  return resolved;
+}
+
 for (const file of files) {
   const text = readFileSync(join(srcDir, file), 'utf8');
   if (text.includes('require(') || text.includes('import(')) {
@@ -32,12 +51,18 @@ for (const file of files) {
   const local = [];
   for (const match of text.matchAll(fromRe)) {
     const specifier = match[1];
-    if (!specifier.startsWith('./') || specifier.includes('..')) {
-      console.error(`${file} imports ${specifier}; only a sibling is allowed`);
-      failed = true;
+    if (specifier.startsWith('node:')) continue;
+    if (specifier.startsWith('.')) {
+      const resolved = resolveImport(file, specifier);
+      if (!resolved) {
+        console.error(`${file} imports ${specifier} outside src`);
+        failed = true;
+        continue;
+      }
+      local.push(resolved);
       continue;
     }
-    local.push(specifier.slice(2));
+    local.push(specifier);
   }
 
   const want = [...allowed[file]].sort();

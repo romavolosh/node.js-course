@@ -7,6 +7,7 @@ export function createMemoryStore() {
   const shelves = new Map();
   const parcels = new Map();
   const events = [];
+  const saved = new Map();
   let reads = 0;
   let broken = false;
 
@@ -34,6 +35,26 @@ export function createMemoryStore() {
       shelfCode: shelf.code,
       events: eventsOf(parcel.id),
     };
+  }
+
+  function replay(operation, key) {
+    if (!key) return null;
+    const hit = saved.get(key);
+    if (!hit) return null;
+    if (hit.operation !== operation) {
+      throw problem(
+        409,
+        'idempotency_conflict',
+        'idempotency key is already used',
+      );
+    }
+    log('info', 'store.replay', { operation, result: 'ok' });
+    return hit.body;
+  }
+
+  function remember(operation, key, body) {
+    if (key) saved.set(key, { operation, body: structuredClone(body) });
+    return body;
   }
 
   function guardTransition(parcel, to) {
@@ -100,6 +121,8 @@ export function createMemoryStore() {
     },
 
     async receive(input) {
+      const cached = replay('receive', input.idempotencyKey);
+      if (cached) return cached;
       log('info', 'store.receive', { parcelId: input.id, result: 'start' });
       if (!residents.has(input.residentId)) {
         throw problem(
@@ -139,34 +162,52 @@ export function createMemoryStore() {
       parcels.set(parcel.id, parcel);
       events.push({ parcelId: parcel.id, type: 'arrived', at: input.at });
       log('info', 'store.receive', { parcelId: input.id, result: 'ok' });
-      return view(parcel);
+      return remember('receive', input.idempotencyKey, view(parcel));
     },
 
     async notify(input) {
+      const cached = replay('notify', input.idempotencyKey);
+      if (cached) return cached;
       log('info', 'store.notify', { parcelId: input.id, result: 'ok' });
       const parcel = parcels.get(input.id);
       if (!parcel) {
         throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
       }
-      return applyTransition(parcel, 'notified', 'notified', input.at);
+      return remember(
+        'notify',
+        input.idempotencyKey,
+        applyTransition(parcel, 'notified', 'notified', input.at),
+      );
     },
 
     async claim(input) {
+      const cached = replay('claim', input.idempotencyKey);
+      if (cached) return cached;
       log('info', 'store.claim', { parcelId: input.id, result: 'ok' });
       const parcel = parcels.get(input.id);
       if (!parcel) {
         throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
       }
-      return applyTransition(parcel, 'claimed', 'claimed', input.at);
+      return remember(
+        'claim',
+        input.idempotencyKey,
+        applyTransition(parcel, 'claimed', 'claimed', input.at),
+      );
     },
 
     async expire(input) {
+      const cached = replay('expire', input.idempotencyKey);
+      if (cached) return cached;
       log('info', 'store.expire', { parcelId: input.id, result: 'ok' });
       const parcel = parcels.get(input.id);
       if (!parcel) {
         throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
       }
-      return applyTransition(parcel, 'expired', 'expired', input.at);
+      return remember(
+        'expire',
+        input.idempotencyKey,
+        applyTransition(parcel, 'expired', 'expired', input.at),
+      );
     },
 
     async getParcel(id) {

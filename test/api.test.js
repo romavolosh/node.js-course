@@ -204,6 +204,28 @@ test('unknown resident does not create a parcel', async () => {
   });
 });
 
+test('the same idempotency key does not claim twice', async () => {
+  await withDesk(async ({ port }) => {
+    await seed(port);
+    await call(port, '/parcels', { method: 'POST', body: parcelBody('p1') });
+    const first = await call(port, '/parcels/p1/claim', {
+      method: 'POST',
+      idempotencyKey: 'claim-p1',
+      body: { at: '2026-10-01T12:00:00.000Z' },
+    });
+    const second = await call(port, '/parcels/p1/claim', {
+      method: 'POST',
+      idempotencyKey: 'claim-p1',
+      body: { at: '2026-10-02T12:00:00.000Z' },
+    });
+    assert.equal(first.status, 200);
+    assert.equal(second.status, 200);
+    assert.deepEqual(second.body, first.body);
+    assert.equal(second.body.events.length, 2);
+    assert.equal((await call(port, '/shelves/s1')).body.used, 0);
+  });
+});
+
 test('an illegal transition leaves status and ledger', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

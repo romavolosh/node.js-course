@@ -1,0 +1,6 @@
+#!/bin/sh
+# Same gate as pre-commit. A commit made with --no-verify still cannot be pushed.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+echo "pre-push: make check"
+make check

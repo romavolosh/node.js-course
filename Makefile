@@ -1,0 +1,42 @@
+.PHONY: help hooks check format lint boundaries test build spec prove-hook report
+
+help:
+	@printf '%s\n' \
+		'make hooks       поставити гачки commit і push' \
+		'make check       формат, лінтер, межі, тест, збірка, spec' \
+		'make report      записати reports/check.txt' \
+		'make prove-hook  показати, що брудний коміт відхилено'
+
+hooks:
+	mkdir -p .git/hooks
+	cp .githooks/pre-commit .git/hooks/pre-commit
+	cp .githooks/pre-push .git/hooks/pre-push
+	chmod +x .git/hooks/pre-commit .git/hooks/pre-push .githooks/pre-commit .githooks/pre-push scripts/prove-hook.sh
+
+format:
+	./node_modules/.bin/prettier --check .
+
+lint:
+	./node_modules/.bin/eslint .
+
+boundaries:
+	node scripts/check-boundaries.js
+
+test:
+	node --test --test-reporter spec
+
+build:
+	node scripts/build.js
+
+spec:
+	node scripts/check-spec.js
+
+check: format lint boundaries test build spec
+
+report: check
+	mkdir -p reports
+	printf 'result=ok\nversion=%s\nnode=%s\nbranch=%s\n' "$$(git rev-parse HEAD)" "$$(node --version)" "$$(git rev-parse --abbrev-ref HEAD)" > reports/check.txt
+	npm ls --depth=0 >> reports/check.txt
+
+prove-hook:
+	sh scripts/prove-hook.sh

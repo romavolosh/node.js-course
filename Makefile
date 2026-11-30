@@ -1,9 +1,10 @@
-.PHONY: help hooks check format lint boundaries deps test build spec defense prove-hook report
+.PHONY: help hooks check format lint boundaries deps test test-db build spec defense prove-hook report db
 
 help:
 	@printf '%s\n' \
 		'make hooks       поставити гачки commit і push' \
-		'make check       формат, лінтер, межі, залежності, тест, збірка, spec' \
+		'make db          підняти Postgres на порту 55432' \
+		'make check       формат, лінтер, межі, залежності, тести, збірка, spec' \
 		'make report      записати reports/check.txt' \
 		'make prove-hook  показати, що брудний коміт відхилено'
 
@@ -26,7 +27,13 @@ deps:
 	node scripts/check-deps.js
 
 test:
-	node --test --test-reporter spec
+	node --test --test-concurrency=1 --test-reporter spec test/api.test.js
+
+test-db:
+	node --test --test-concurrency=1 --test-reporter spec test/db.test.js
+
+db:
+	docker compose up -d --wait
 
 build:
 	node scripts/build.js
@@ -37,7 +44,7 @@ spec:
 defense:
 	node scripts/check-defense.js
 
-check: format lint boundaries deps test build spec defense
+check: format lint boundaries deps test test-db build spec defense
 
 report: check
 	mkdir -p reports

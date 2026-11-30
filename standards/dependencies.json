@@ -1,4 +1,4 @@
 {
-  "dependencies": [],
+  "dependencies": ["pg"],
   "devDependencies": ["@eslint/js", "eslint", "globals", "prettier"]
 }

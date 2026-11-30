@@ -242,6 +242,29 @@ test('a store failure during intake does not take the slot', async () => {
   });
 });
 
+test('an idempotency key cannot be reused for another operation', async () => {
+  await withDesk(async ({ port }) => {
+    await seed(port);
+    const received = await call(port, '/parcels', {
+      method: 'POST',
+      idempotencyKey: 'step-p1',
+      body: parcelBody('p1'),
+    });
+    assert.equal(received.status, 201);
+    const reused = await call(port, '/parcels/p1/claim', {
+      method: 'POST',
+      idempotencyKey: 'step-p1',
+      body: { at: '2026-10-01T12:00:00.000Z' },
+    });
+    assert.equal(reused.status, 409);
+    assert.equal(reused.body.code, 'idempotency_conflict');
+    const parcel = await call(port, '/parcels/p1');
+    assert.equal(parcel.body.status, 'received');
+    assert.equal(parcel.body.events.length, 1);
+    assert.equal((await call(port, '/shelves/s1')).body.used, 1);
+  });
+});
+
 test('an illegal transition leaves status and ledger', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

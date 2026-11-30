@@ -123,6 +123,19 @@ test('the same scenarios run in a fresh postgres database', async () => {
     });
     assert.equal(claimed.body.status, 'claimed');
     assert.deepEqual(replayed.body, claimed.body);
+    const reused = await call(port, '/parcels', {
+      method: 'POST',
+      idempotencyKey: 'claim-p1',
+      body: {
+        id: 'p9',
+        residentId: 'r1',
+        shelfId: 's1',
+        carrierCode: 'NP-p9',
+        at: '2026-10-05T10:00:00.000Z',
+      },
+    });
+    assert.equal(reused.status, 409);
+    assert.equal(reused.body.code, 'idempotency_conflict');
     assert.equal((await call(port, '/shelves/s1')).body.used, 0);
 
     const again = await call(port, '/parcels/p1/notify', {

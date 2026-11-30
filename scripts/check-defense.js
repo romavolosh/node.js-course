@@ -33,6 +33,20 @@ requireText(
 );
 
 requireText(
+  'DEFENSE-04.md',
+  [
+    '## 1. Що і навіщо',
+    '## 2. Топ-3 розбіжності',
+    '## 3. Ключове рішення',
+    '## 4. Перевірка',
+    'adr/0005-release.md',
+    'make test',
+    'scripts/edge.js',
+  ],
+  4000,
+);
+
+requireText(
   'DEFENSE-03.md',
   [
     '## 1. Що і навіщо',

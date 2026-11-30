@@ -25,9 +25,16 @@ jobs:
       DATABASE_URL: postgres://hold:hold@127.0.0.1:55432/hold
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: make check
+      - name: conventional commits
+        env:
+          COMMIT_RANGE: ${{ github.event_name == 'pull_request' && format('{0}..HEAD', github.event.pull_request.base.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: node scripts/check-commits.js

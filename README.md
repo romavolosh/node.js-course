@@ -25,6 +25,10 @@ CI. Для бази вручну: `make db`
 замовчуванням — `postgres://hold:hold@127.0.0.1:55432/hold`. Кожен
 `make test-db` створює окрему базу і зносить її в кінці.
 `make mutation` мутує `domain/parcel` і пише `reports/mutation.md`.
+`GET /version` віддає SHA з `GIT_SHA`. Старт застосовує лише структуру.
+Індекси, дані і seed — окремі команди `scripts/apply-sql.js`. Трафік тримає
+`scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
+`stage` збирає образ на `main` і не бачить адресу бази stage.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 

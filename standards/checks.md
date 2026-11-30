@@ -21,3 +21,6 @@
 - `make report` — пише `reports/check.txt` після зеленого `make check`.
 - `make hooks` — копіює `.githooks/` у `.git/hooks`. Після клону без цього
   гачка немає: GitHub не роздає клієнтські гачки сам.
+- Workflow `check` після `make check` дивиться повідомлення комітів діапазону
+  pull request або push. Workflow `stage` на `main` лише збирає образ і не
+  отримує адресу бази stage.

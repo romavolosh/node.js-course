@@ -17,13 +17,18 @@ function send(res, status, body, businessProcessId) {
   res.end(JSON.stringify(body));
 }
 
-export function createHttpServer({ hold, writeLog }) {
+export function createHttpServer({ hold, writeLog, version = 'dev' }) {
   return createServer((req, res) => {
     const businessProcessId = header(req, 'x-request-id') || randomUUID();
     const actor = header(req, 'x-actor');
     requestContext.run({ businessProcessId, actor, writeLog }, async () => {
       try {
         log('info', 'request', { method: req.method, url: req.url });
+        if (req.method === 'GET' && req.url.split('?')[0] === '/version') {
+          log('info', 'response', { status: 200, result: 'ok' });
+          send(res, 200, { sha: version }, businessProcessId);
+          return;
+        }
         const result = await dispatch(hold, req);
         log('info', 'response', { status: result.status, result: 'ok' });
         send(res, result.status, result.body, businessProcessId);

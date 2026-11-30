@@ -21,5 +21,6 @@ try {
 const app = createApp({ store: createPostgresStore(pool) });
 const port = Number(process.env.PORT ?? 3000);
 app.server.listen(port, '127.0.0.1', () => {
-  console.log(JSON.stringify({ message: 'listen', port }));
+  const bound = app.server.address();
+  console.log(JSON.stringify({ message: 'listen', port: bound.port }));
 });

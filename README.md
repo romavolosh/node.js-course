@@ -15,12 +15,16 @@ make check
 make prove-hook
 ```
 
-`make check` — формат, лінтер, межі модулів, залежності, HTTP-сценарії,
-сценарії на Postgres, збірка, форма spec і форма DEFENSE. Ту саму ціль
-викликають гачки `pre-commit` і `pre-push`, і CI. Для бази: `make db`
+`make test` піднімає Postgres на порту 55432, якщо він ще не слухає, і
+запускає unit-тест політики статусу, HTTP-сценарії, ті самі сценарії на
+базі й окремий процес `scripts/serve.js`. `make check` викликає цю ціль
+разом із форматом, лінтером, межами, залежностями, збіркою, формою spec і
+формою DEFENSE. Ту саму ціль викликають гачки `pre-commit` і `pre-push`, і
+CI. Для бази вручну: `make db`
 піднімає Postgres на порту `55432` (не 5432, 5433 і не 5434). Адреса за
 замовчуванням — `postgres://hold:hold@127.0.0.1:55432/hold`. Кожен
 `make test-db` створює окрему базу і зносить її в кінці.
+`make mutation` мутує `domain/parcel` і пише `reports/mutation.md`.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 
@@ -37,6 +41,7 @@ make prove-hook
 - [spec.md](spec.md) — модулі, дані, сценарії, критерії
 - [DEFENSE.md](DEFENSE.md) — рев'ю лабораторної 1
 - [DEFENSE-02.md](DEFENSE-02.md) — рев'ю лабораторної 2
+- [DEFENSE-03.md](DEFENSE-03.md) — рев'ю лабораторної 3
 - [adr/](adr/) — межі модулів, інструменти, шари HTTP, вибір бази
 - [standards/](standards/) — формат spec, ADR, Definition of Done, перевірки
 - [ai/](ai/) — промпти і аудит першого проходу

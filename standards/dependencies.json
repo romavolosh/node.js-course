@@ -1,4 +1,10 @@
 {
   "dependencies": ["pg"],
-  "devDependencies": ["@eslint/js", "eslint", "globals", "prettier"]
+  "devDependencies": [
+    "@eslint/js",
+    "@stryker-mutator/core",
+    "eslint",
+    "globals",
+    "prettier"
+  ]
 }

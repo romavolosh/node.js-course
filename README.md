@@ -51,6 +51,7 @@ CI. Для бази вручну: `make db`
 - [DEFENSE-02.md](DEFENSE-02.md) — рев'ю лабораторної 2
 - [DEFENSE-03.md](DEFENSE-03.md) — рев'ю лабораторної 3
 - [DEFENSE-04.md](DEFENSE-04.md) — рев'ю лабораторної 4
+- [DEFENSE-05.md](DEFENSE-05.md) — рев'ю лабораторної 5
 - [adr/](adr/) — межі модулів, інструменти, шари HTTP, вибір бази
 - [standards/](standards/) — формат spec, ADR, Definition of Done, перевірки
 - [ai/](ai/) — промпти і аудит першого проходу

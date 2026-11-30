@@ -1,10 +1,11 @@
 result=ok
-version=bfc6d9d406111b12aee5f29638e6c17313a26674
+version=349cb44a76a29afe574fd4d520896425c84f91eb
 node=v25.2.1
-branch=lab-01-foundation
+branch=lab-02-application
 hold@0.1.0 /Users/ripiterhome/Desktop/node
 ├── @eslint/js@10.0.1
 ├── eslint@10.16.0
 ├── globals@17.14.0
+├── pg@8.23.1
 └── prettier@3.10.1
 

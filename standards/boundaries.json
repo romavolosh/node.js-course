@@ -1,7 +1,8 @@
 {
-  "claim.js": [],
+  "claim.js": ["parcel.js"],
   "index.js": ["claim.js", "intake.js", "ledger.js", "registry.js"],
-  "intake.js": [],
+  "intake.js": ["parcel.js"],
   "ledger.js": [],
+  "parcel.js": [],
   "registry.js": []
 }

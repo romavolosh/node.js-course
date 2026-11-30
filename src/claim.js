@@ -1,3 +1,5 @@
+import { assertTransition } from './parcel.js';
+
 export function createClaim({ parcels, registry, ledger }) {
   function requireParcel(id) {
     const parcel = parcels.get(id);
@@ -9,6 +11,7 @@ export function createClaim({ parcels, registry, ledger }) {
     notify({ id, at }) {
       const parcel = requireParcel(id);
       const event = { parcelId: id, type: 'notified', at };
+      assertTransition(parcel.status, 'notified');
       ledger.assertEvent(event);
       parcel.status = 'notified';
       ledger.append(event);
@@ -17,6 +20,7 @@ export function createClaim({ parcels, registry, ledger }) {
     claim({ id, at }) {
       const parcel = requireParcel(id);
       const event = { parcelId: id, type: 'claimed', at };
+      assertTransition(parcel.status, 'claimed');
       ledger.assertEvent(event);
       registry.freeSlot(parcel.shelfId);
       parcel.status = 'claimed';
@@ -26,6 +30,7 @@ export function createClaim({ parcels, registry, ledger }) {
     expire({ id, at }) {
       const parcel = requireParcel(id);
       const event = { parcelId: id, type: 'expired', at };
+      assertTransition(parcel.status, 'expired');
       ledger.assertEvent(event);
       registry.freeSlot(parcel.shelfId);
       parcel.status = 'expired';

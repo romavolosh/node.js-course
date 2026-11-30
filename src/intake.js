@@ -1,9 +1,12 @@
+import { assertInitial } from './parcel.js';
+
 export function createIntake({ parcels, registry, ledger }) {
   return {
     receive({ id, residentId, shelfId, carrierCode, at }) {
       if (!id || !carrierCode || !at) {
         throw new Error('parcel needs id, carrierCode, and at');
       }
+      assertInitial('received');
       registry.requireResident(residentId);
       registry.assertCanTake(shelfId);
       if (parcels.has(id)) throw new Error(`duplicate parcel ${id}`);

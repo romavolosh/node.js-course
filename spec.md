@@ -13,22 +13,30 @@ HTTP, облікові записи, відправка сповіщень, за
 ## Модулі
 
 - `registry` — мешканці, полиці, лічильник зайнятих слотів.
+- `parcel` — дозволені стани і переходи. Нічого не зберігає.
 - `intake` — прийняти посилку на вільний слот.
 - `claim` — сповістити, видати або прострочити і звільнити слот.
 - `ledger` — допис подій, без рішень про стан.
 
 `index` створює реєстр, журнал і мапу посилок і передає їх у `intake` та
-`claim`. Модулі сценаріїв не імпортують одне одного. Дозволені імпорти —
-`standards/boundaries.json`.
+`claim`. `intake` і `claim` імпортують лише `parcel`. Інших імпортів між
+модулями немає: список у `standards/boundaries.json`.
 
 ## Дані
 
-Resident 1—* Parcel _—1 Shelf. Parcel 1—_ Event.
+```text
+Resident 1—* Parcel *—1 Shelf
+Parcel 1—* Event
+```
 
 - Resident: id, name, room.
 - Shelf: id, code, capacity. Зайнятість — лічильник слотів, не окрема таблиця.
 - Parcel: id, residentId, shelfId, carrierCode, status, receivedAt.
 - Event: parcelId, type, at.
+
+Статус лише один із `received`, `notified`, `claimed`, `expired`.
+Переходи: `received` → `notified`, `claimed` або `expired`; `notified` →
+`claimed` або `expired`. З `claimed` і `expired` виходу немає.
 
 ## Сценарії
 
@@ -37,16 +45,20 @@ Resident 1—* Parcel _—1 Shelf. Parcel 1—_ Event.
 
 1. Приймання. Мешканець є і слот вільний: статус `received`, подія `arrived`,
    лічильник полиці +1. Немає слота або мешканця — немає ні посилки, ні події.
-2. Сповіщення. Статус стає `notified`, подія `notified`, слот без змін.
-3. Видача. Статус стає `claimed`, лічильник −1, подія `claimed`.
-4. Прострочення. Статус стає `expired`, лічильник −1, подія `expired`.
+2. Сповіщення. Лише з `received` у `notified`, подія `notified`, слот без змін.
+3. Видача. З `received` або `notified` у `claimed`, лічильник −1, подія
+   `claimed`.
+4. Прострочення. З `received` або `notified` у `expired`, лічильник −1, подія
+   `expired`.
+5. Заборонений перехід не змінює статус, слот і журнал.
 
 ## Критерії прийняття
 
 - README називає продукт і проблему.
-- У `src` є `intake.js`, `claim.js`, `registry.js`, `ledger.js`; їх збирає
-  `index.js`.
+- У `src` є `registry`, `intake`, `claim`, `ledger`, `parcel`.
 - Імпорти в `src` збігаються з `standards/boundaries.json`.
+- Заборонений перехід кидає помилку; журнал і слот ті самі.
+- Приймання, видача і прострочення лишають слід у журналі і в лічильнику
+  полиці, як у сценаріях 1, 3 і 4.
 - `make check` запускає формат, лінтер, межі модулів, тест, збірку і перевірку
   цього файлу.
-- Smoke-тест імпортує застосунок і завершується з кодом 0.

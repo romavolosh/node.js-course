@@ -1,7 +1,45 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assertTransition } from '../src/domain/parcel.js';
+import {
+  STATUSES,
+  assertInitial,
+  assertTransition,
+} from '../src/domain/parcel.js';
 
-test('received can become notified', () => {
-  assert.doesNotThrow(() => assertTransition('received', 'notified'));
+const allowed = new Set([
+  'received->notified',
+  'received->claimed',
+  'received->expired',
+  'notified->claimed',
+  'notified->expired',
+]);
+
+test('every status pair matches the transition table', () => {
+  assert.doesNotThrow(() => assertInitial('received'));
+  for (const status of ['notified', 'claimed', 'expired', 'stored']) {
+    assert.throws(
+      () => assertInitial(status),
+      (error) => error.message === `illegal initial status ${status}`,
+    );
+  }
+
+  for (const from of STATUSES) {
+    for (const to of STATUSES) {
+      const key = `${from}->${to}`;
+      if (allowed.has(key)) {
+        assert.doesNotThrow(() => assertTransition(from, to), key);
+      } else {
+        assert.throws(
+          () => assertTransition(from, to),
+          (error) => error.message === `illegal transition ${from} -> ${to}`,
+          key,
+        );
+      }
+    }
+  }
+
+  assert.throws(
+    () => assertTransition('missing', 'received'),
+    (error) => error.message === 'illegal transition missing -> received',
+  );
 });

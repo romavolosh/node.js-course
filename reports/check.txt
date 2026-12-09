@@ -1,8 +1,8 @@
 result=ok
-version=bfc6d9d406111b12aee5f29638e6c17313a26674
+version=820a01d88dad6eee22d273623acb98a88c6bfd0b
 node=v25.2.1
-branch=lab-01-foundation
-hold@0.1.0 /Users/ripiterhome/Desktop/node
+branch=HEAD
+hold@0.1.0 /Users/ripiterhome/Desktop/node-lab01-audit
 ├── @eslint/js@10.0.1
 ├── eslint@10.16.0
 ├── globals@17.14.0

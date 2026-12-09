@@ -1,5 +1,8 @@
 node_modules/
-dist/
+/dist/
 .stryker-tmp/
 .stage/
+reports/lighthouse.json
 .DS_Store
+
+packages/ledger/dist/

@@ -145,6 +145,39 @@ test('the same scenarios run in a fresh postgres database', async () => {
     assert.deepEqual(replayed.body, claimed.body);
     assert.equal((await call(port, '/shelves/s1')).body.used, 0);
 
+    await call(port, '/shelves', {
+      method: 'POST',
+      body: { id: 's-race', code: 'R-1', capacity: 1 },
+    });
+    await call(port, '/parcels', {
+      method: 'POST',
+      body: {
+        id: 'p-race',
+        residentId: 'r1',
+        shelfId: 's-race',
+        carrierCode: 'NP-race',
+        at: '2026-10-01T10:00:00.000Z',
+      },
+    });
+    const [raceA, raceB] = await Promise.all([
+      call(port, '/parcels/p-race/claim', {
+        method: 'POST',
+        idempotencyKey: 'claim-race',
+        body: { at: '2026-10-01T12:00:00.000Z' },
+      }),
+      call(port, '/parcels/p-race/claim', {
+        method: 'POST',
+        idempotencyKey: 'claim-race',
+        body: { at: '2026-10-01T12:05:00.000Z' },
+      }),
+    ]);
+    assert.equal(raceA.status, 200);
+    assert.equal(raceB.status, 200);
+    assert.deepEqual(raceB.body, raceA.body);
+    assert.equal(raceA.body.code, undefined);
+    assert.equal(raceA.body.events.length, 2);
+    assert.equal((await call(port, '/shelves/s-race')).body.used, 0);
+
     const again = await call(port, '/parcels/p1/notify', {
       method: 'POST',
       body: { at: '2026-10-01T13:00:00.000Z' },
@@ -176,9 +209,10 @@ test('the same scenarios run in a fresh postgres database', async () => {
 
     store.resetQueries();
     const list = await call(port, '/parcels');
-    assert.equal(list.body.length, 2);
-    assert.equal(list.body[0].residentName, 'Олена Коваль');
-    assert.equal(list.body[0].shelfCode, 'A-1');
+    assert.equal(list.body.length, 3);
+    assert.ok(list.body.every((row) => row.residentName === 'Олена Коваль'));
+    assert.ok(list.body.some((row) => row.shelfCode === 'A-1'));
+    assert.ok(list.body.some((row) => row.shelfCode === 'R-1'));
     assert.equal(store.queries(), 1);
 
     await call(port, '/shelves', {
@@ -198,7 +232,7 @@ test('the same scenarios run in a fresh postgres database', async () => {
     });
     assert.equal(failed.status, 503);
     assert.equal((await call(port, '/shelves/s2')).body.used, 0);
-    assert.equal((await call(port, '/parcels')).body.length, 2);
+    assert.equal((await call(port, '/parcels')).body.length, 3);
 
     const missing = await call(port, '/parcels', {
       method: 'POST',

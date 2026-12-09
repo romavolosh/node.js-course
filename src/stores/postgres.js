@@ -76,6 +76,11 @@ export function createPostgresStore(pool) {
     }
   }
 
+  async function lockKey(client, key) {
+    if (!key) return;
+    await query(client, sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+  }
+
   async function replay(client, operation, key) {
     if (!key) return null;
     const found = await query(
@@ -129,6 +134,7 @@ export function createPostgresStore(pool) {
   async function change(operation, eventType, to, input) {
     log('info', `store.${operation}`, { parcelId: input.id, result: 'start' });
     return tx(async (client) => {
+      await lockKey(client, input.idempotencyKey);
       const cached = await replay(client, operation, input.idempotencyKey);
       if (cached) return cached;
       const found = await query(
@@ -259,6 +265,7 @@ export function createPostgresStore(pool) {
     async receive(input) {
       log('info', 'store.receive', { parcelId: input.id, result: 'start' });
       return tx(async (client) => {
+        await lockKey(client, input.idempotencyKey);
         const cached = await replay(client, 'receive', input.idempotencyKey);
         if (cached) return cached;
         const resident = await query(

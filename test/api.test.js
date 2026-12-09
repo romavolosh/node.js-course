@@ -226,6 +226,32 @@ test('the same idempotency key does not claim twice', async () => {
   });
 });
 
+test('concurrent claims with the same idempotency key share one response', async () => {
+  await withDesk(async ({ port, store }) => {
+    await seed(port);
+    await call(port, '/parcels', { method: 'POST', body: parcelBody('p1') });
+    const release = store.blockAfterReplay();
+    const first = call(port, '/parcels/p1/claim', {
+      method: 'POST',
+      idempotencyKey: 'claim-race',
+      body: { at: '2026-10-01T12:00:00.000Z' },
+    });
+    const second = call(port, '/parcels/p1/claim', {
+      method: 'POST',
+      idempotencyKey: 'claim-race',
+      body: { at: '2026-10-01T12:05:00.000Z' },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    assert.equal(a.status, 200);
+    assert.equal(b.status, 200);
+    assert.deepEqual(b.body, a.body);
+    assert.equal(a.body.events.length, 2);
+    assert.equal((await call(port, '/shelves/s1')).body.used, 0);
+  });
+});
+
 test('a store failure during intake does not take the slot', async () => {
   await withDesk(async ({ port, store }) => {
     await seed(port);

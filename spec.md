@@ -17,8 +17,8 @@
 - `services/hold` називає операцію і вимагає актора з контексту запиту.
 - `domain/parcel` лишається таблицею дозволених переходів.
 - `stores/memory` і `stores/postgres` мають одні операції. SQL і транзакція є
-  лише в `stores/postgres`. Пул на старті виконує `SELECT now()` і не слухає
-  порт, якщо запит не пройшов.
+  лише в `stores/postgres`, включно з `SELECT now()` і застосуванням схеми.
+  Пул у `db/pool.js` лише відкриває з'єднання, без SQL.
 - `context` і `log` тримають ідентифікатор бізнес-процесу в `AsyncLocalStorage`.
   Кожен рядок логу, включно з `db.query`, читає його звідти.
 - `index` збирає сховище, сервіс і сервер. Postgres підставляє `scripts/serve.js`.
@@ -73,7 +73,8 @@ Parcel 1—* Event
 - Збій сховища дає `503` і не змінює слот.
 - У відповіді і в кожному рядку логу цього виклику, включно з `db.query`, є той
   самий `businessProcessId`.
-- SQL сценаріїв і транзакція є лише в `stores/postgres.js`. Пряма
+- SQL сценаріїв, транзакція, `SELECT now()` і застосування `schema.sql` є лише
+  в `stores/postgres.js`. `src/db/pool.js` SQL не містить. Пряма
   runtime-залежність — `pg`.
 - Збірка виконує `node --check` для кожного JS-файла проєкту і пише
   `dist/build.json`.

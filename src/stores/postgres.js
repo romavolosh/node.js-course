@@ -1,7 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { assertInitial, assertTransition } from '../domain/parcel.js';
 import { sql } from '../db/sql.js';
 import { problem } from '../errors.js';
 import { log } from '../log.js';
+
+const schemaFile = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../db/schema.sql',
+);
 
 function present(row, events) {
   return {
@@ -180,6 +188,30 @@ export function createPostgresStore(pool) {
 
     failNext() {
       broken = true;
+    },
+
+    async ping() {
+      const client = await pool.connect();
+      try {
+        await query(client, sql`SELECT now()`);
+      } finally {
+        client.release();
+      }
+    },
+
+    async applySchema() {
+      const client = await pool.connect();
+      try {
+        const text = readFileSync(schemaFile, 'utf8');
+        log('info', 'db.query', { op: 'applySchema', result: 'start' });
+        await client.query(text);
+        log('info', 'db.query', { op: 'applySchema', result: 'ok' });
+      } catch (error) {
+        log('error', 'db.query', { op: 'applySchema', result: 'fail' });
+        throw error;
+      } finally {
+        client.release();
+      }
     },
 
     async addResident(input) {

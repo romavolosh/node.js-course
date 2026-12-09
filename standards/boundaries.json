@@ -1,6 +1,6 @@
 {
   "context.js": [],
-  "db/pool.js": ["context.js", "log.js", "pg"],
+  "db/pool.js": ["pg"],
   "db/sql.js": [],
   "domain/parcel.js": [],
   "errors.js": [],

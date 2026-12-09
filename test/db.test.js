@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { applySchema, openPool } from '../src/db/pool.js';
+import { fileURLToPath } from 'node:url';
+import { createPool } from '../src/db/pool.js';
 import { createApp } from '../src/index.js';
 import { createPostgresStore } from '../src/stores/postgres.js';
 import { createTestDatabase, dropTestDatabase } from './isolate.js';
 
 const adminUrl =
   process.env.DATABASE_URL ?? 'postgres://hold:hold@127.0.0.1:55432/hold';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 async function call(port, path, options = {}) {
   const headers = { 'x-request-id': options.requestId ?? 'bp-db' };
@@ -26,19 +30,35 @@ async function call(port, path, options = {}) {
   return { status: response.status, body: await response.json() };
 }
 
-test('startup refuses to listen when the database does not answer', async () => {
-  await assert.rejects(
-    openPool('postgres://hold:hold@127.0.0.1:1/hold'),
-    /connect|timeout|ECONNREFUSED/i,
+test('pool.js does not run SQL; ping and schema live on the store', () => {
+  const poolSource = readFileSync(join(root, 'src/db/pool.js'), 'utf8');
+  assert.equal(/\bSELECT\b/i.test(poolSource), false);
+  assert.equal(/schema\.sql/i.test(poolSource), false);
+  assert.equal(/\bquery\s*\(/.test(poolSource), false);
+  const storeSource = readFileSync(
+    join(root, 'src/stores/postgres.js'),
+    'utf8',
   );
+  assert.match(storeSource, /SELECT now\(\)/);
+  assert.match(storeSource, /schema\.sql/);
+  assert.match(storeSource, /async ping\(/);
+  assert.match(storeSource, /async applySchema\(/);
+});
+
+test('startup refuses to listen when the database does not answer', async () => {
+  const pool = createPool('postgres://hold:hold@127.0.0.1:1/hold');
+  const store = createPostgresStore(pool);
+  await assert.rejects(store.ping(), /connect|timeout|ECONNREFUSED/i);
+  await pool.end().catch(() => {});
 });
 
 test('the same scenarios run in a fresh postgres database', async () => {
   const isolated = await createTestDatabase(adminUrl);
-  const pool = await openPool(isolated.connectionString);
-  await applySchema(pool);
-  const lines = [];
+  const pool = createPool(isolated.connectionString);
   const store = createPostgresStore(pool);
+  await store.ping();
+  await store.applySchema();
+  const lines = [];
   const app = createApp({
     store,
     writeLog(line) {

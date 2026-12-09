@@ -10,5 +10,11 @@
   "log.js": ["context.js"],
   "services/hold.js": ["context.js", "errors.js", "log.js"],
   "stores/memory.js": ["domain/parcel.js", "errors.js", "log.js"],
-  "stores/postgres.js": ["db/sql.js", "domain/parcel.js", "errors.js", "log.js"]
+  "stores/postgres.js": [
+    "@hold/ledger",
+    "db/sql.js",
+    "domain/parcel.js",
+    "errors.js",
+    "log.js"
+  ]
 }

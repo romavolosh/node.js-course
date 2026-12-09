@@ -25,6 +25,14 @@ CI. Для бази вручну: `make db`
 замовчуванням — `postgres://hold:hold@127.0.0.1:55432/hold`. Кожен
 `make test-db` створює окрему базу і зносить її в кінці.
 `make mutation` мутує `domain/parcel` і пише `reports/mutation.md`.
+`GET /version` віддає SHA з `GIT_SHA`. Старт застосовує лише структуру.
+Індекси, дані і seed — окремі команди `scripts/apply-sql.js`. Трафік тримає
+`scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
+`stage` збирає образ на `main` і не бачить адресу бази stage.
+`node scripts/stage-watch.js` підхоплює `origin/main` і перезапускає процес.
+`make load` міряє список на 3000 посилках і пише `reports/load.md`.
+`make profile` міряє сторінку `/desk` і пише `reports/lighthouse.md`.
+Список збирає `@hold/ledger`: сховище передає йому функцію запиту.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 
@@ -42,6 +50,8 @@ CI. Для бази вручну: `make db`
 - [DEFENSE.md](DEFENSE.md) — рев'ю лабораторної 1
 - [DEFENSE-02.md](DEFENSE-02.md) — рев'ю лабораторної 2
 - [DEFENSE-03.md](DEFENSE-03.md) — рев'ю лабораторної 3
+- [DEFENSE-04.md](DEFENSE-04.md) — рев'ю лабораторної 4
+- [DEFENSE-05.md](DEFENSE-05.md) — рев'ю лабораторної 5
 - [adr/](adr/) — межі модулів, інструменти, шари HTTP, вибір бази
 - [standards/](standards/) — формат spec, ADR, Definition of Done, перевірки
 - [ai/](ai/) — промпти і аудит першого проходу

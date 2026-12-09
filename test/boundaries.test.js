@@ -35,6 +35,27 @@ function prepend(file, line) {
   writeFileSync(file, `${line}\n${readFileSync(file, 'utf8')}`);
 }
 
+function editJson(file, change) {
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  change(data);
+  writeFileSync(file, JSON.stringify(data, null, 2));
+}
+
+function withPackage(dir, { allowIn, dependency }) {
+  prepend(join(dir, 'src', 'registry.js'), "import pg from 'pg';");
+  appendFileSync(join(dir, 'src', 'registry.js'), 'export { pg };\n');
+  if (allowIn) {
+    editJson(join(dir, 'standards', 'boundaries.json'), (data) => {
+      data[allowIn].push('pg');
+    });
+  }
+  if (dependency) {
+    editJson(join(dir, 'standards', 'dependencies.json'), (data) => {
+      data.dependencies.push('pg');
+    });
+  }
+}
+
 test('the current src passes the boundary check', () => {
   const dir = copyProject();
   try {
@@ -80,6 +101,40 @@ test('a file in a src subfolder is checked too', () => {
     const result = check(dir);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /extra\/bridge\.js/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a package allowed for the file in boundaries.json passes', () => {
+  const dir = copyProject();
+  try {
+    withPackage(dir, { allowIn: 'registry.js', dependency: true });
+    assert.equal(check(dir).status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a package not allowed for the file fails', () => {
+  const dir = copyProject();
+  try {
+    withPackage(dir, { allowIn: 'ledger.js', dependency: true });
+    const result = check(dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /registry\.js imports \[pg\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a package allowed in boundaries but missing from dependencies fails', () => {
+  const dir = copyProject();
+  try {
+    withPackage(dir, { allowIn: 'registry.js', dependency: false });
+    const result = check(dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /not a runtime dependency/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

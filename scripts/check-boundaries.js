@@ -6,7 +6,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allowed = JSON.parse(
   readFileSync(join(root, 'standards', 'boundaries.json'), 'utf8'),
 );
+const dependencies = JSON.parse(
+  readFileSync(join(root, 'standards', 'dependencies.json'), 'utf8'),
+).dependencies;
 const srcDir = join(root, 'src');
+
+function packageName(specifier) {
+  const parts = specifier.split('/');
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+}
 
 function listJs(dir, prefix = '') {
   const found = [];
@@ -46,8 +54,14 @@ for (const file of files) {
   for (const match of text.matchAll(importRe)) {
     const specifier = match[1];
     if (!specifier.startsWith('./') && !specifier.startsWith('../')) {
-      console.error(`${file} imports ${specifier}; only a src file is allowed`);
-      failed = true;
+      const name = packageName(specifier);
+      if (!name.startsWith('node:') && !dependencies.includes(name)) {
+        console.error(
+          `${file} imports ${name}, which is not a runtime dependency in standards/dependencies.json`,
+        );
+        failed = true;
+      }
+      local.push(name);
       continue;
     }
     const target = posix.normalize(posix.join(posix.dirname(file), specifier));

@@ -70,7 +70,8 @@ Parcel 1—* Event
 - `make mutation` мутує `domain/parcel` і `services/hold.js`, пише
   `reports/mutation.md` таблицею: кожен мутант, клас до і після. Клас лише:
   реальна прогалина, еквівалентний або прийнятний. Розбір — у
-  `reports/mutation-classes.json`.
+  `reports/mutation-classes.json`. У тому ж звіті є виміряне покриття гілок
+  (`reports/coverage.json`), а не лише рахунок убитих мутантів.
 - `make test` піднімає базу на порту 55432, якщо вона ще не слухає, і проганяє
   сценарії 1–9 на пам'яті, на Postgres і окремим процесом `scripts/serve.js`.
 - Список читає сховище один раз на виклик, не раз на рядок. У Postgres це один

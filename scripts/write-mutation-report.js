@@ -69,4 +69,17 @@ for (const row of rows) {
 }
 
 lines.push('');
+lines.push('## Покриття гілок');
+lines.push('');
+try {
+  const coverage = JSON.parse(readFileSync('reports/coverage.json', 'utf8'));
+  lines.push(
+    `Гілки: **${coverage.branches}%** (рядки ${coverage.lines}%, функції ${coverage.functions}%). Деталі: \`reports/coverage.md\`.`,
+  );
+} catch {
+  lines.push(
+    'Покриття гілок ще не виміряне. Запусти `make mutation` або `node scripts/write-coverage-report.js`.',
+  );
+}
+lines.push('');
 writeFileSync('reports/mutation.md', `${lines.join('\n')}\n`);

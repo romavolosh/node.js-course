@@ -36,6 +36,7 @@ test-db:
 
 mutation:
 	./node_modules/.bin/stryker run
+	node scripts/write-coverage-report.js
 	node scripts/write-mutation-report.js
 
 db:

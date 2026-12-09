@@ -163,3 +163,7 @@
 | `src/services/hold.js` | 168 | StringLiteral | 103 | `""` | Survived | еквівалентний | еквівалентний |
 | `src/services/hold.js` | 169 | ObjectLiteral | 103 | `{}` | Survived | еквівалентний | еквівалентний |
 
+## Покриття гілок
+
+Гілки: **85.35%** (рядки 95.1%, функції 100%). Деталі: `reports/coverage.md`.
+

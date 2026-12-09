@@ -1,0 +1,7 @@
+{
+  "branches": 85.35,
+  "lines": 95.1,
+  "functions": 100,
+  "statements": 95.1,
+  "command": "c8 node --test test/parcel.test.js test/api.test.js (src без postgres)"
+}

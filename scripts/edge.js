@@ -79,7 +79,10 @@ const server = createServer(async (req, res) => {
   res.end(body);
 });
 
-server.listen(port, '127.0.0.1', () => {
+const host = process.env.HOST ?? '0.0.0.0';
+server.listen(port, host, () => {
   const bound = server.address();
-  console.log(JSON.stringify({ message: 'edge', port: bound.port }));
+  console.log(
+    JSON.stringify({ message: 'edge', host: bound.address, port: bound.port }),
+  );
 });

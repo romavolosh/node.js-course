@@ -1,9 +1,9 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "mutate": ["src/domain/parcel.js"],
+  "mutate": ["src/domain/parcel.js", "src/services/hold.js"],
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --test --test-concurrency=1 test/parcel.test.js"
+    "command": "node --test --test-concurrency=1 test/parcel.test.js test/api.test.js"
   },
   "reporters": ["clear-text", "json"],
   "jsonReporter": {

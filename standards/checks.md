@@ -7,7 +7,7 @@
 | ---------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
 | Формат           | `prettier --check .`               | файл, який prettier переписав би                                                         |
 | Статичний аналіз | `eslint .`                         | рекомендовані правила ESLint                                                             |
-| Межі модулів     | `node scripts/check-boundaries.js` | імпорт поза `standards/boundaries.json`                                                  |
+| Межі модулів     | `node scripts/check-boundaries.js` | імпорт поза `standards/boundaries.json`, зокрема без `from` або з файла в підпапці `src` |
 | Залежності       | `node scripts/check-deps.js`       | пряма залежність поза `standards/dependencies.json`                                      |
 | Smoke            | `node --test --test-reporter spec` | заборонений перехід проходить або слід у журналі чи на полиці не збігається зі сценарієм |
 | Збірка           | `node scripts/build.js`            | синтаксична помилка JS або скрипт не пише `dist/build.json`                              |

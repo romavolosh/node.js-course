@@ -24,7 +24,14 @@ const app = createApp({
   version: process.env.GIT_SHA || 'dev',
 });
 const port = Number(process.env.PORT ?? 3000);
-app.server.listen(port, '127.0.0.1', () => {
+const host = process.env.HOST ?? '0.0.0.0';
+app.server.listen(port, host, () => {
   const bound = app.server.address();
-  console.log(JSON.stringify({ message: 'listen', port: bound.port }));
+  console.log(
+    JSON.stringify({
+      message: 'listen',
+      host: bound.address,
+      port: bound.port,
+    }),
+  );
 });

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
-const pattern = /^(feat|fix|docs|test|chore|refactor|build|ci)(\([^)]+\))?: \S/;
+const pattern =
+  /^(feat|fix|docs|test|chore|refactor|build|ci|perf|style|revert)(\([^)]+\))?: \S/;
 const range = process.env.COMMIT_RANGE ?? '';
 
 if (!range || /^0+\.\./.test(range)) {

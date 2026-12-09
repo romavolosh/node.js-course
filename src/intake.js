@@ -6,7 +6,8 @@ export function createIntake({ parcels, registry, ledger }) {
       if (!id || !carrierCode || !at) {
         throw new Error('parcel needs id, carrierCode, and at');
       }
-      assertInitial('received');
+      const initial = 'received';
+      assertInitial(initial);
       registry.requireResident(residentId);
       registry.assertCanTake(shelfId);
       if (parcels.has(id)) throw new Error(`duplicate parcel ${id}`);
@@ -16,7 +17,7 @@ export function createIntake({ parcels, registry, ledger }) {
         residentId,
         shelfId,
         carrierCode,
-        status: 'received',
+        status: initial,
         receivedAt: at,
       };
       const event = { parcelId: id, type: 'arrived', at };

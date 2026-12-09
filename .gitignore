@@ -4,3 +4,5 @@ node_modules/
 .stage/
 reports/lighthouse.json
 .DS_Store
+
+packages/ledger/dist/

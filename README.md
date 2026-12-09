@@ -28,9 +28,10 @@ CI. Для бази вручну: `make db`
 `GET /version` віддає SHA з `GIT_SHA`. Старт застосовує лише структуру.
 Індекси, дані і seed — окремі команди `scripts/apply-sql.js`. Трафік тримає
 `scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
-`stage` збирає образ на `main` і не бачить адресу бази stage.
-`node scripts/stage-watch.js` підхоплює `origin/main` і перезапускає процес.
-`make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
+`stage` на `main` пушить образ у GHCR і викликає Render deploy hook; базу
+stage задають у панелі Render. Ноутбук із `trycloudflare` тунелем не є
+стейджем. `make prove-hook` пробує закомітити брудний файл і має завершитись
+відмовою.
 `make report` пише `reports/check.txt`.
 
 Після клону гачка ще немає, доки не виконано `make hooks`. GitHub клієнтські

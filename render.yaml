@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hold-stage
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /version
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: GIT_SHA
+        sync: false

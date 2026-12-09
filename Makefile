@@ -28,7 +28,7 @@ deps:
 
 test:
 	node scripts/ensure-db.js
-	node --test --test-concurrency=1 --test-reporter spec test/parcel.test.js test/api.test.js test/db.test.js test/e2e.test.js test/release.test.js test/edge.test.js
+	node --test --test-concurrency=1 --test-reporter spec test/parcel.test.js test/api.test.js test/db.test.js test/e2e.test.js test/release.test.js test/edge.test.js test/listen.test.js test/stage-platform.test.js
 
 test-db:
 	node scripts/ensure-db.js

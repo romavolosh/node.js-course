@@ -16,7 +16,13 @@
 Після відгуку викладача аудит гілки `lab-03-testing` без підказок. Рішення і
 топ-3 — автора.
 
-- `prompts/010-lab03-audit-intent.md` — намір і правила.
-- `prompts/011-lab03-audit.md` — промпт аудиту.
-- `feedback/008-lab03-audit-output.md` — вихід агента.
-- `feedback/009-lab03-audit-review.md` — розбір автора і три розбіжності.
+- `prompts/010-lab03-audit-intent.md` - намір і правила.
+- `prompts/011-lab03-audit.md` - промпт аудиту.
+- `feedback/008-lab03-audit-output.md` - вихід агента.
+- `feedback/009-lab03-audit-review.md` - розбір автора і три розбіжності.
+- `prompts/012-lab03-fix-mutation-table.md` - фікс таблиці класів мутантів
+  (`57995a1`).
+- `prompts/013-lab03-fix-mutate-hold.md` - фікс mutate для `hold.js`
+  (`c7083de`).
+- `prompts/014-lab03-fix-branch-coverage.md` - фікс виміряного покриття гілок
+  (`d1bab1c`).

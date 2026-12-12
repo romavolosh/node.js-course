@@ -1,6 +1,6 @@
 # Промпт 011 - memory тримає один Idempotency-Key під гонкою
 
-Розбір: `ai/feedback/007-lab02-audit-review.md`, пункт 2. Коміт `01f8baa`.
+Розбір: `ai/feedback/007-lab02-audit-review.md`, пункт 2. Коміт `2a5d74d`.
 
 У `stores/memory.js` між replay і remember немає блокування. Два одночасні
 запити з тим самим Idempotency-Key можуть обидва пройти перевірки і змінити

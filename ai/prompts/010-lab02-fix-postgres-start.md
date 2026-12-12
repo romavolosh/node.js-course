@@ -1,6 +1,6 @@
 # Промпт 010 - SQL старту лише в stores/postgres
 
-Розбір: `ai/feedback/007-lab02-audit-review.md`, пункт 1. Коміт `9b3d169`.
+Розбір: `ai/feedback/007-lab02-audit-review.md`, пункт 1. Коміт `71f328b`.
 
 Зараз `SELECT now()` і читання `schema.sql` живуть у `src/db/pool.js`.
 Критерій каже: SQL сценаріїв і транзакція - лише в `stores/postgres.js`.

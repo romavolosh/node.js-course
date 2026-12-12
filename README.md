@@ -28,9 +28,9 @@ CI. Для бази вручну: `make db`
 `GET /version` віддає SHA з `GIT_SHA`. Старт застосовує лише структуру.
 Індекси, дані і seed — окремі команди `scripts/apply-sql.js`. Трафік тримає
 `scripts/edge.js`, доки нова версія не відповість на `/version`. Workflow
-`stage` на `main` пушить образ у GHCR і викликає Render deploy hook; базу
-stage задають у панелі Render. Ноутбук із `trycloudflare` тунелем не є
-стейджем. `make prove-hook` пробує закомітити брудний файл і має завершитись
+`stage` на `main` пушить образ у GHCR з `GIT_SHA` і викликає Render deploy
+hook з `imgURL` цього тега (не збірка Dockerfile на Render). Базу stage
+задають у панелі Render. Ноутбук із `trycloudflare` тунелем не є стейджем. `make prove-hook` пробує закомітити брудний файл і має завершитись
 відмовою.
 `make report` пише `reports/check.txt`.
 

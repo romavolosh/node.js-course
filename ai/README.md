@@ -15,6 +15,12 @@
 
 Після відгуку викладача аудит гілки `lab-04-release`. Топ-3 — автора.
 
-- `prompts/012-lab04-audit.md` — промпт і правила.
-- `feedback/010-lab04-audit-output.md` — вихід агента.
-- `feedback/011-lab04-audit-review.md` — розбір і три розбіжності.
+- `prompts/012-lab04-audit.md` - промпт і правила.
+- `feedback/010-lab04-audit-output.md` - вихід агента.
+- `feedback/011-lab04-audit-review.md` - розбір і три розбіжності.
+- `prompts/013-lab04-fix-render-stage.md` - стейдж на Render (`c97a8cb`).
+- `prompts/014-lab04-fix-listen-all-interfaces.md` - listen `0.0.0.0`
+  (`6ef0c5e`).
+- `prompts/015-lab04-fix-commit-prefixes.md` - префікси комітів (`93c7d36`).
+- `prompts/016-lab04-fix-version-imgurl.md` - `/version` SHA через `imgURL`
+  (`b899aaa`).

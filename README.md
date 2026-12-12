@@ -24,7 +24,8 @@ CI. Для бази вручну: `make db`
 піднімає Postgres на порту `55432` (не 5432, 5433 і не 5434). Адреса за
 замовчуванням — `postgres://hold:hold@127.0.0.1:55432/hold`. Кожен
 `make test-db` створює окрему базу і зносить її в кінці.
-`make mutation` мутує `domain/parcel` і пише `reports/mutation.md`.
+`make mutation` мутує `domain/parcel` і `services/hold.js`, пише таблицю класів
+і покриття гілок у `reports/mutation.md`.
 `make prove-hook` пробує закомітити брудний файл і має завершитись відмовою.
 `make report` пише `reports/check.txt`.
 

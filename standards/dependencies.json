@@ -3,6 +3,7 @@
   "devDependencies": [
     "@eslint/js",
     "@stryker-mutator/core",
+    "c8",
     "eslint",
     "globals",
     "prettier"

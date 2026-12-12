@@ -32,9 +32,13 @@ Chosen option: "GHCR + Render", because тунель `trycloudflare.com` змі�
 тієї ж причини. Fly.io і Railway розглянуті як рівноцінні PaaS; обрано Render
 через `render.yaml` і deploy hook без SSH.
 
-CI на `main` збирає образ, пушить у `ghcr.io/<owner>/hold:<sha>` і викликає
-`RENDER_DEPLOY_HOOK`. Стабільна адреса — URL сервісу Render (`STAGE_PUBLIC_URL`
-у середовищі рев'ю). Базу stage задають у панелі Render, не в журналі Actions.
+CI на `main` збирає образ з `--build-arg GIT_SHA=<sha>`, пушить у
+`ghcr.io/<owner>/hold:<sha>` (і `:latest`) і викликає `RENDER_DEPLOY_HOOK` з
+`?imgURL=` цього тега. Render тягне саме цей образ, а не збирає Dockerfile
+знову - інакше `GET /version` лишається `dev`. Стабільна адреса - URL сервісу
+Render (`STAGE_PUBLIC_URL` у середовищі рев'ю). Базу stage задають у панелі
+Render, не в журналі Actions. Пакет GHCR має бути читабельним для Render
+(публічний або credential у панелі).
 Структуру застосовує старт процесу; індекс, дані і seed — окремі команди.
 Трафік між версіями тримає `scripts/edge.js`, доки нова не відповість на
 `/version`. Процеси слухають `0.0.0.0`, інакше blue/green в одній мережі один

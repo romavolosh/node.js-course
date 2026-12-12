@@ -19,8 +19,10 @@ jobs:
       - name: build and push image
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/hold:${GITHUB_SHA}"
-          docker build --build-arg GIT_SHA="${GITHUB_SHA}" -t "${image}" .
+          latest="ghcr.io/${GITHUB_REPOSITORY_OWNER}/hold:latest"
+          docker build --build-arg GIT_SHA="${GITHUB_SHA}" -t "${image}" -t "${latest}" .
           docker push "${image}"
+          docker push "${latest}"
           echo "IMAGE=${image}" >> "$GITHUB_ENV"
       - name: deploy to Render
         env:
@@ -30,4 +32,5 @@ jobs:
             echo "RENDER_DEPLOY_HOOK is not set; image is on GHCR, Render not triggered"
             exit 1
           fi
-          curl -fsS -X POST "${RENDER_DEPLOY_HOOK}"
+          img_enc=$(node -e "process.stdout.write(encodeURIComponent(process.env.IMAGE))")
+          curl -fsS -X POST "${RENDER_DEPLOY_HOOK}?imgURL=${img_enc}"

@@ -1,8 +1,9 @@
 services:
   - type: web
     name: hold-stage
-    runtime: docker
-    dockerfilePath: ./Dockerfile
+    runtime: image
+    image:
+      url: ghcr.io/romavolosh/hold:latest
     plan: free
     healthCheckPath: /version
     envVars:
@@ -11,6 +12,4 @@ services:
       - key: PORT
         value: 10000
       - key: DATABASE_URL
-        sync: false
-      - key: GIT_SHA
         sync: false

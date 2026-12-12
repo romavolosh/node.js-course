@@ -58,7 +58,12 @@ export function createPostgresStore(pool) {
   }
 
   async function tx(work) {
-    const client = await pool.connect();
+    let client;
+    try {
+      client = await pool.connect();
+    } catch (error) {
+      throw mapError(error);
+    }
     try {
       await client.query('BEGIN');
       const result = await work(client);

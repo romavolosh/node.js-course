@@ -64,7 +64,20 @@ export async function dispatch(hold, req) {
     };
   }
   if (method === 'GET' && url.pathname === '/parcels') {
-    return { status: 200, body: await hold.parcels() };
+    const rawLimit = url.searchParams.get('limit');
+    const rawOffset = url.searchParams.get('offset');
+    const limit = rawLimit === null ? 100 : Number(rawLimit);
+    const offset = rawOffset === null ? 0 : Number(rawOffset);
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 5000 ||
+      !Number.isInteger(offset) ||
+      offset < 0
+    ) {
+      throw problem(400, 'bad_page', 'limit and offset must be valid integers');
+    }
+    return { status: 200, body: await hold.parcels({ limit, offset }) };
   }
 
   const shelf = url.pathname.match(/^\/shelves\/([^/]+)$/);

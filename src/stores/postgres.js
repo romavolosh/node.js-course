@@ -304,7 +304,7 @@ export function createPostgresStore(pool) {
       return tx((client) => loadParcel(client, id));
     },
 
-    async listParcels() {
+    async listParcels(options) {
       log('info', 'store.listParcels', { result: 'ok' });
       return tx(async (client) => {
         const ledger = createLedger({
@@ -312,7 +312,7 @@ export function createPostgresStore(pool) {
             return query(client, { text, values });
           },
         });
-        return ledger.list();
+        return ledger.list(options);
       });
     },
 

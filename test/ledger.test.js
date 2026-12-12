@@ -24,10 +24,11 @@ test('the ledger maps rows through the injected query', async () => {
       };
     },
   });
-  const list = await ledger.list();
+  const list = await ledger.list({ limit: 50, offset: 0 });
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].values, []);
+  assert.deepEqual(calls[0].values, [50, 0]);
   assert.match(calls[0].text, /FROM parcels/);
+  assert.match(calls[0].text, /LIMIT \$1 OFFSET \$2/);
   assert.equal(list[0].residentId, 'r1');
   assert.equal(list[0].shelfCode, 'A-1');
   assert.equal(list[0].events[0].type, 'arrived');

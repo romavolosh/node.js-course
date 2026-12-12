@@ -149,6 +149,27 @@ test('listing parcels reads the store once', async () => {
   });
 });
 
+test('listing parcels respects limit and offset', async () => {
+  await withDesk(async ({ port }) => {
+    await seed(port, { id: 's1', code: 'A-1', capacity: 5 });
+    for (const id of ['p1', 'p2', 'p3', 'p4', 'p5']) {
+      assert.equal(
+        (await call(port, '/parcels', { method: 'POST', body: parcelBody(id) }))
+          .status,
+        201,
+      );
+    }
+    const page = await call(port, '/parcels?limit=2&offset=1');
+    assert.equal(page.status, 200);
+    assert.equal(page.body.length, 2);
+    assert.equal(page.body[0].id, 'p2');
+    assert.equal(page.body[1].id, 'p3');
+    const bad = await call(port, '/parcels?limit=0');
+    assert.equal(bad.status, 400);
+    assert.equal(bad.body.code, 'bad_page');
+  });
+});
+
 test('expire frees the shelf', async () => {
   await withDesk(async ({ port }) => {
     await seed(port);

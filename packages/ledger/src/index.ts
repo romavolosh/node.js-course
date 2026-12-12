@@ -34,6 +34,11 @@ export interface LedgerParcel {
   events: LedgerEvent[];
 }
 
+export type LedgerListOptions = {
+  limit: number;
+  offset: number;
+};
+
 const listSql = `SELECT p.id, p.resident_id, p.shelf_id, p.carrier_code, p.status,
        p.received_at, r.name AS resident_name, s.code AS shelf_code,
        COALESCE(
@@ -48,7 +53,8 @@ const listSql = `SELECT p.id, p.resident_id, p.shelf_id, p.carrier_code, p.statu
   JOIN shelves s ON s.id = p.shelf_id
   LEFT JOIN events e ON e.parcel_id = p.id
   GROUP BY p.id, r.name, s.code
-  ORDER BY p.received_at, p.id`;
+  ORDER BY p.received_at, p.id
+  LIMIT $1 OFFSET $2`;
 
 function iso(value: string | Date) {
   return value instanceof Date
@@ -75,8 +81,8 @@ function present(row: LedgerRow): LedgerParcel {
 
 export function createLedger(db: LedgerQuery) {
   return {
-    async list(): Promise<LedgerParcel[]> {
-      const found = await db.query(listSql, []);
+    async list(options: LedgerListOptions): Promise<LedgerParcel[]> {
+      const found = await db.query(listSql, [options.limit, options.offset]);
       return found.rows.map(present);
     },
   };

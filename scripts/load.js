@@ -8,7 +8,8 @@ const adminUrl =
   process.env.DATABASE_URL ?? 'postgres://hold:hold@127.0.0.1:55432/hold';
 const rows = 3000;
 const rounds = 3;
-const perRound = 80;
+const perRound = 40;
+const pageLimit = 50;
 const listSql = `SELECT p.id, p.resident_id, p.shelf_id, p.carrier_code, p.status,
        p.received_at, r.name AS resident_name, s.code AS shelf_code,
        COALESCE(
@@ -118,7 +119,7 @@ async function timeGet(port, path) {
 }
 
 async function measure(port, path) {
-  for (let i = 0; i < 5; i += 1) await timeGet(port, path);
+  for (let i = 0; i < 3; i += 1) await timeGet(port, path);
   const roundsOut = [];
   for (let round = 0; round < rounds; round += 1) {
     const samples = [];
@@ -139,8 +140,73 @@ async function measure(port, path) {
   return roundsOut;
 }
 
+async function measureConcurrent(port) {
+  const samples = [];
+  const cpuBefore = process.cpuUsage();
+  const wallBefore = performance.now();
+  for (let i = 0; i < perRound; i += 1) {
+    const started = performance.now();
+    await Promise.all([
+      timeGet(port, `/parcels?limit=${pageLimit}`),
+      timeGet(port, '/parcels/p1'),
+    ]);
+    samples.push(performance.now() - started);
+  }
+  const wall = performance.now() - wallBefore;
+  const cpu = process.cpuUsage(cpuBefore);
+  const cpuMs = (cpu.user + cpu.system) / 1000;
+  return {
+    ...summarize(samples),
+    wallMs: Math.round(wall),
+    cpuMs: Math.round(cpuMs),
+    waitMs: Math.round(wall - cpuMs),
+  };
+}
+
+async function measureMixed(port) {
+  const samples = [];
+  for (let i = 0; i < 20; i += 1) {
+    const started = performance.now();
+    const id = `mix-${i}`;
+    await Promise.all([
+      timeGet(port, `/parcels?limit=${pageLimit}`),
+      fetch(`http://127.0.0.1:${port}/parcels`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-actor': 'desk',
+          'x-request-id': `load-mix-${i}`,
+        },
+        body: JSON.stringify({
+          id,
+          residentId: 'r1',
+          shelfId: 's1',
+          carrierCode: `NP-${id}`,
+          at: '2026-10-01T10:00:00.000Z',
+        }),
+      }).then(async (response) => {
+        await response.arrayBuffer();
+        if (response.status !== 201 && response.status !== 409) {
+          throw new Error(`receive -> ${response.status}`);
+        }
+      }),
+    ]);
+    samples.push(performance.now() - started);
+  }
+  return summarize(samples);
+}
+
 function explainText(result) {
   return result.rows.map((row) => row['QUERY PLAN']).join('\n');
+}
+
+function line(label, roundsOut) {
+  return roundsOut
+    .map(
+      (round, index) =>
+        `${label} раунд ${index + 1}: n=${round.n} p50=${round.p50.toFixed(1)}мс p95=${round.p95.toFixed(1)}мс p99=${round.p99.toFixed(1)}мс min=${round.min.toFixed(1)} max=${round.max.toFixed(1)} wall=${round.wallMs}мс cpu=${round.cpuMs}мс wait=${round.waitMs}мс`,
+    )
+    .join('\n');
 }
 
 const isolated = await createTestDatabase(adminUrl);
@@ -148,17 +214,29 @@ const pool = await openPool(isolated.connectionString);
 try {
   await applySchema(pool);
   await seed(pool);
+  // room for mixed receive while shelf is full at capacity=rows
+  await pool.query(
+    `UPDATE shelves SET capacity = capacity + 50 WHERE id = 's1'`,
+  );
   const counts = await pool.query(
     `SELECT
        (SELECT count(*) FROM parcels) AS parcels,
        (SELECT count(*) FROM events) AS events`,
   );
-  const before = await pool.query(`EXPLAIN (ANALYZE, BUFFERS) ${listSql}`);
+  const before = await pool.query(
+    `EXPLAIN (ANALYZE, BUFFERS) ${listSql} LIMIT ${rows}`,
+  );
+  const limitedExplain = await pool.query(
+    `EXPLAIN (ANALYZE, BUFFERS) ${listSql} LIMIT ${pageLimit}`,
+  );
   const port = await reservePort();
   const server = startServer(isolated.connectionString, port);
   await server.ready;
-  const list = await measure(port, '/parcels');
+  const listFull = await measure(port, `/parcels?limit=${rows}`);
+  const listPage = await measure(port, `/parcels?limit=${pageLimit}`);
   const one = await measure(port, '/parcels/p1');
+  const concurrent = await measureConcurrent(port);
+  const mixed = await measureMixed(port);
   const rss = await new Promise((resolve) => {
     const ps = spawn('ps', ['-o', 'rss=', '-p', String(server.child.pid)]);
     let out = '';
@@ -169,51 +247,48 @@ try {
   });
   server.child.kill('SIGTERM');
   await new Promise((resolve) => server.child.once('exit', resolve));
-  await pool.query(`CREATE INDEX events_parcel_id_idx ON events (parcel_id)`);
-  await pool.query(`CREATE INDEX parcels_status_idx ON parcels (status)`);
-  const after = await pool.query(`EXPLAIN (ANALYZE, BUFFERS) ${listSql}`);
-  const indexed = startServer(isolated.connectionString, port);
-  await indexed.ready;
-  const listIndexed = await measure(port, '/parcels');
-  indexed.child.kill('SIGTERM');
-  await new Promise((resolve) => indexed.child.once('exit', resolve));
 
-  const line = (label, roundsOut) =>
-    roundsOut
-      .map(
-        (round, index) =>
-          `${label} раунд ${index + 1}: n=${round.n} p50=${round.p50.toFixed(1)}мс p95=${round.p95.toFixed(1)}мс p99=${round.p99.toFixed(1)}мс min=${round.min.toFixed(1)} max=${round.max.toFixed(1)} wall=${round.wallMs}мс cpu=${round.cpuMs}мс wait=${round.waitMs}мс`,
-      )
-      .join('\n');
+  const fullP50 = listFull.map((r) => r.p50.toFixed(1)).join('/');
+  const pageP50 = listPage.map((r) => r.p50.toFixed(1)).join('/');
 
   const report = `# Навантаження Hold
 
 Рядків: parcels=${counts.rows[0].parcels}, events=${counts.rows[0].events}.
 Пам'ять процесу списку: rss=${rss} КБ.
 Команда: \`make load\`.
+p50 повний список (limit=${rows}): ${fullP50} мс.
+p50 зі лімітом (limit=${pageLimit}): ${pageP50} мс.
 
-## Список без індексу подій
+## Повний список (limit=${rows})
 
-${line('список', list)}
+${line('повний', listFull)}
+
+## Список зі лімітом (limit=${pageLimit})
+
+${line('ліміт', listPage)}
 
 ## Одна посилка
 
 ${line('одна', one)}
 
-## Список після індексу events(parcel_id)
+## Concurrent: GET список + GET одна
 
-${line('список+індекс', listIndexed)}
+concurrent: n=${concurrent.n} p50=${concurrent.p50.toFixed(1)}мс p95=${concurrent.p95.toFixed(1)}мс p99=${concurrent.p99.toFixed(1)}мс wall=${concurrent.wallMs}мс cpu=${concurrent.cpuMs}мс wait=${concurrent.waitMs}мс
 
-## EXPLAIN ANALYZE до індексу
+## Concurrent: GET список + POST receive
+
+mixed: n=${mixed.n} p50=${mixed.p50.toFixed(1)}мс p95=${mixed.p95.toFixed(1)}мс p99=${mixed.p99.toFixed(1)}мс
+
+## EXPLAIN ANALYZE повний список
 
 \`\`\`text
 ${explainText(before)}
 \`\`\`
 
-## EXPLAIN ANALYZE після індексу
+## EXPLAIN ANALYZE limit=${pageLimit}
 
 \`\`\`text
-${explainText(after)}
+${explainText(limitedExplain)}
 \`\`\`
 `;
   mkdirSync('reports', { recursive: true });

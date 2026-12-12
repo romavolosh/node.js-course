@@ -221,10 +221,11 @@ export function createMemoryStore() {
       return view(parcel);
     },
 
-    async listParcels() {
+    async listParcels(options) {
       log('info', 'store.listParcels', { result: 'ok' });
       read();
-      return [...parcels.values()].map((parcel) => view(parcel));
+      const rows = [...parcels.values()].map((parcel) => view(parcel));
+      return rows.slice(options.offset, options.offset + options.limit);
     },
 
     async getShelf(id) {

@@ -92,10 +92,10 @@ export function createHold(store) {
       return store.getParcel(id);
     },
 
-    async parcels() {
+    async parcels(options) {
       requireActor();
       log('info', 'parcels', {});
-      return store.listParcels();
+      return store.listParcels(options);
     },
 
     async shelf(id) {

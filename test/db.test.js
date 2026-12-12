@@ -208,12 +208,24 @@ test('the same scenarios run in a fresh postgres database', async () => {
     assert.equal((await call(port, '/shelves/s1')).body.used, 0);
 
     store.resetQueries();
-    const list = await call(port, '/parcels');
+    const list = await call(port, '/parcels', { requestId: 'bp-list' });
     assert.equal(list.body.length, 3);
     assert.ok(list.body.every((row) => row.residentName === 'Олена Коваль'));
     assert.ok(list.body.some((row) => row.shelfCode === 'A-1'));
     assert.ok(list.body.some((row) => row.shelfCode === 'R-1'));
     assert.equal(store.queries(), 1);
+    const listQueries = lines.filter(
+      (line) =>
+        line.businessProcessId === 'bp-list' && line.message === 'db.query',
+    );
+    const listStarts = listQueries.filter((line) => line.result === 'start');
+    assert.equal(
+      listStarts.length,
+      1,
+      'list must issue one db.query, not one per parcel',
+    );
+    assert.match(listStarts[0].op, /SELECT p\.id/i);
+    assert.ok(listQueries.some((line) => line.result === 'ok'));
 
     await call(port, '/shelves', {
       method: 'POST',

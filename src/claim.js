@@ -7,34 +7,27 @@ export function createClaim({ parcels, registry, ledger }) {
     return parcel;
   }
 
+  function move({ id, at }, to, { freesSlot }) {
+    const parcel = requireParcel(id);
+    const event = { parcelId: id, type: to, at };
+    assertTransition(parcel.status, to);
+    ledger.assertEvent(event);
+    if (freesSlot) registry.freeSlot(parcel.shelfId);
+    parcel.status = to;
+    ledger.append(event);
+  }
+
   return {
-    notify({ id, at }) {
-      const parcel = requireParcel(id);
-      const event = { parcelId: id, type: 'notified', at };
-      assertTransition(parcel.status, 'notified');
-      ledger.assertEvent(event);
-      parcel.status = 'notified';
-      ledger.append(event);
+    notify(input) {
+      move(input, 'notified', { freesSlot: false });
     },
 
-    claim({ id, at }) {
-      const parcel = requireParcel(id);
-      const event = { parcelId: id, type: 'claimed', at };
-      assertTransition(parcel.status, 'claimed');
-      ledger.assertEvent(event);
-      registry.freeSlot(parcel.shelfId);
-      parcel.status = 'claimed';
-      ledger.append(event);
+    claim(input) {
+      move(input, 'claimed', { freesSlot: true });
     },
 
-    expire({ id, at }) {
-      const parcel = requireParcel(id);
-      const event = { parcelId: id, type: 'expired', at };
-      assertTransition(parcel.status, 'expired');
-      ledger.assertEvent(event);
-      registry.freeSlot(parcel.shelfId);
-      parcel.status = 'expired';
-      ledger.append(event);
+    expire(input) {
+      move(input, 'expired', { freesSlot: true });
     },
   };
 }

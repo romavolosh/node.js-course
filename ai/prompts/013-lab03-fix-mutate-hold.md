@@ -1,6 +1,6 @@
 # Промпт 013 - Stryker також мутує services/hold.js
 
-Розбір: `ai/feedback/009-lab03-audit-review.md`, пункт 2. Коміт `c7083de`.
+Розбір: `ai/feedback/009-lab03-audit-review.md`, пункт 2. Коміт `097df8d`.
 
 У `stryker.config.json` у `mutate` лише `src/domain/parcel.js`. Оркестрація
 кроків у `services/hold.js` поза рахунком мутацій, хоча правило аудиту вимагає

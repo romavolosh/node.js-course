@@ -258,6 +258,39 @@ test('the same scenarios run in a fresh postgres database', async () => {
     });
     assert.equal(missing.status, 404);
 
+    await call(port, '/shelves', {
+      method: 'POST',
+      body: { id: 's3', code: 'C-1', capacity: 1 },
+    });
+    const beforeBreak = (await call(port, '/parcels')).body.length;
+    await pool.end();
+    const broken = await call(port, '/parcels', {
+      method: 'POST',
+      body: {
+        id: 'p-break',
+        residentId: 'r1',
+        shelfId: 's3',
+        carrierCode: 'NP-break',
+        at: '2026-10-05T10:00:00.000Z',
+      },
+    });
+    assert.equal(broken.status, 503);
+    assert.equal(broken.body.code, 'store_unavailable');
+
+    const checkPool = createPool(isolated.connectionString);
+    const checkStore = createPostgresStore(checkPool);
+    try {
+      assert.equal((await checkStore.getShelf('s3')).used, 0);
+      const parcels = await checkStore.listParcels();
+      assert.equal(parcels.length, beforeBreak);
+      assert.equal(
+        parcels.some((parcel) => parcel.id === 'p-break'),
+        false,
+      );
+    } finally {
+      await checkPool.end();
+    }
+
     const trace = lines.filter(
       (line) => line.businessProcessId === 'bp-receive',
     );
@@ -265,7 +298,7 @@ test('the same scenarios run in a fresh postgres database', async () => {
     assert.ok(trace.every((line) => line.businessProcessId === 'bp-receive'));
   } finally {
     await new Promise((resolve) => app.server.close(resolve));
-    await pool.end();
+    await pool.end().catch(() => {});
     await dropTestDatabase(adminUrl, isolated.name);
   }
 });

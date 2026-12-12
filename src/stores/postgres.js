@@ -1,7 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { assertInitial, assertTransition } from '../domain/parcel.js';
 import { sql } from '../db/sql.js';
 import { problem } from '../errors.js';
 import { log } from '../log.js';
+
+const schemaFile = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '../db/schema.sql',
+);
 
 function present(row, events) {
   return {
@@ -50,7 +58,12 @@ export function createPostgresStore(pool) {
   }
 
   async function tx(work) {
-    const client = await pool.connect();
+    let client;
+    try {
+      client = await pool.connect();
+    } catch (error) {
+      throw mapError(error);
+    }
     try {
       await client.query('BEGIN');
       const result = await work(client);
@@ -66,6 +79,11 @@ export function createPostgresStore(pool) {
     } finally {
       client.release();
     }
+  }
+
+  async function lockKey(client, key) {
+    if (!key) return;
+    await query(client, sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
   }
 
   async function replay(client, operation, key) {
@@ -121,6 +139,7 @@ export function createPostgresStore(pool) {
   async function change(operation, eventType, to, input) {
     log('info', `store.${operation}`, { parcelId: input.id, result: 'start' });
     return tx(async (client) => {
+      await lockKey(client, input.idempotencyKey);
       const cached = await replay(client, operation, input.idempotencyKey);
       if (cached) return cached;
       const found = await query(
@@ -182,6 +201,30 @@ export function createPostgresStore(pool) {
       broken = true;
     },
 
+    async ping() {
+      const client = await pool.connect();
+      try {
+        await query(client, sql`SELECT now()`);
+      } finally {
+        client.release();
+      }
+    },
+
+    async applySchema() {
+      const client = await pool.connect();
+      try {
+        const text = readFileSync(schemaFile, 'utf8');
+        log('info', 'db.query', { op: 'applySchema', result: 'start' });
+        await client.query(text);
+        log('info', 'db.query', { op: 'applySchema', result: 'ok' });
+      } catch (error) {
+        log('error', 'db.query', { op: 'applySchema', result: 'fail' });
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+
     async addResident(input) {
       log('info', 'store.addResident', {
         residentId: input.id,
@@ -227,6 +270,7 @@ export function createPostgresStore(pool) {
     async receive(input) {
       log('info', 'store.receive', { parcelId: input.id, result: 'start' });
       return tx(async (client) => {
+        await lockKey(client, input.idempotencyKey);
         const cached = await replay(client, 'receive', input.idempotencyKey);
         if (cached) return cached;
         const resident = await query(

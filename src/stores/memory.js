@@ -8,11 +8,31 @@ export function createMemoryStore() {
   const parcels = new Map();
   const events = [];
   const saved = new Map();
+  const keyTail = new Map();
   let reads = 0;
   let broken = false;
+  let afterReplay = null;
 
   function read() {
     reads += 1;
+  }
+
+  function runExclusive(key, work) {
+    if (!key) return work();
+    const previous = keyTail.get(key) ?? Promise.resolve();
+    const run = previous.then(work, work);
+    keyTail.set(
+      key,
+      run.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return run;
+  }
+
+  async function afterReplayGate() {
+    if (afterReplay) await afterReplay();
   }
 
   function eventsOf(parcelId) {
@@ -88,6 +108,23 @@ export function createMemoryStore() {
       broken = true;
     },
 
+    blockAfterReplay() {
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      let armed = true;
+      afterReplay = async () => {
+        if (!armed) return;
+        armed = false;
+        await gate;
+      };
+      return () => {
+        afterReplay = null;
+        release();
+      };
+    },
+
     async addResident(input) {
       log('info', 'store.addResident', { residentId: input.id, result: 'ok' });
       if (residents.has(input.id)) {
@@ -121,94 +158,110 @@ export function createMemoryStore() {
     },
 
     async receive(input) {
-      const cached = replay('receive', input.idempotencyKey);
-      if (cached) return cached;
-      log('info', 'store.receive', { parcelId: input.id, result: 'start' });
-      if (!residents.has(input.residentId)) {
-        throw problem(
-          404,
-          'unknown_resident',
-          `unknown resident ${input.residentId}`,
-        );
-      }
-      const shelf = shelves.get(input.shelfId);
-      if (!shelf) {
-        throw problem(404, 'unknown_shelf', `unknown shelf ${input.shelfId}`);
-      }
-      if (parcels.has(input.id)) {
-        throw problem(409, 'duplicate_parcel', `duplicate parcel ${input.id}`);
-      }
-      if (shelf.used >= shelf.capacity) {
-        throw problem(409, 'shelf_full', `shelf full ${input.shelfId}`);
-      }
-      try {
-        assertInitial('received');
-      } catch (error) {
-        throw problem(400, 'bad_status', error.message);
-      }
-      if (broken) {
-        broken = false;
-        log('error', 'store.receive', { parcelId: input.id, result: 'fail' });
-        throw problem(503, 'store_unavailable', 'store unavailable');
-      }
-      shelf.used += 1;
-      const parcel = {
-        id: input.id,
-        residentId: input.residentId,
-        shelfId: input.shelfId,
-        carrierCode: input.carrierCode,
-        status: 'received',
-        receivedAt: input.at,
-      };
-      parcels.set(parcel.id, parcel);
-      events.push({ parcelId: parcel.id, type: 'arrived', at: input.at });
-      log('info', 'store.receive', { parcelId: input.id, result: 'ok' });
-      return remember('receive', input.idempotencyKey, view(parcel));
+      return runExclusive(input.idempotencyKey, async () => {
+        const cached = replay('receive', input.idempotencyKey);
+        if (cached) return cached;
+        await afterReplayGate();
+        log('info', 'store.receive', { parcelId: input.id, result: 'start' });
+        if (!residents.has(input.residentId)) {
+          throw problem(
+            404,
+            'unknown_resident',
+            `unknown resident ${input.residentId}`,
+          );
+        }
+        const shelf = shelves.get(input.shelfId);
+        if (!shelf) {
+          throw problem(404, 'unknown_shelf', `unknown shelf ${input.shelfId}`);
+        }
+        if (parcels.has(input.id)) {
+          throw problem(
+            409,
+            'duplicate_parcel',
+            `duplicate parcel ${input.id}`,
+          );
+        }
+        if (shelf.used >= shelf.capacity) {
+          throw problem(409, 'shelf_full', `shelf full ${input.shelfId}`);
+        }
+        try {
+          assertInitial('received');
+        } catch (error) {
+          throw problem(400, 'bad_status', error.message);
+        }
+        if (broken) {
+          broken = false;
+          log('error', 'store.receive', { parcelId: input.id, result: 'fail' });
+          throw problem(503, 'store_unavailable', 'store unavailable');
+        }
+        shelf.used += 1;
+        const parcel = {
+          id: input.id,
+          residentId: input.residentId,
+          shelfId: input.shelfId,
+          carrierCode: input.carrierCode,
+          status: 'received',
+          receivedAt: input.at,
+        };
+        parcels.set(parcel.id, parcel);
+        events.push({ parcelId: parcel.id, type: 'arrived', at: input.at });
+        log('info', 'store.receive', { parcelId: input.id, result: 'ok' });
+        return remember('receive', input.idempotencyKey, view(parcel));
+      });
     },
 
     async notify(input) {
-      const cached = replay('notify', input.idempotencyKey);
-      if (cached) return cached;
-      log('info', 'store.notify', { parcelId: input.id, result: 'ok' });
-      const parcel = parcels.get(input.id);
-      if (!parcel) {
-        throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
-      }
-      return remember(
-        'notify',
-        input.idempotencyKey,
-        applyTransition(parcel, 'notified', 'notified', input.at),
-      );
+      return runExclusive(input.idempotencyKey, async () => {
+        const cached = replay('notify', input.idempotencyKey);
+        if (cached) return cached;
+        await afterReplayGate();
+        log('info', 'store.notify', { parcelId: input.id, result: 'ok' });
+        const parcel = parcels.get(input.id);
+        if (!parcel) {
+          throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
+        }
+        return remember(
+          'notify',
+          input.idempotencyKey,
+          applyTransition(parcel, 'notified', 'notified', input.at),
+        );
+      });
     },
 
     async claim(input) {
-      const cached = replay('claim', input.idempotencyKey);
-      if (cached) return cached;
-      log('info', 'store.claim', { parcelId: input.id, result: 'ok' });
-      const parcel = parcels.get(input.id);
-      if (!parcel) {
-        throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
-      }
-      return remember(
-        'claim',
-        input.idempotencyKey,
-        applyTransition(parcel, 'claimed', 'claimed', input.at),
-      );
+      return runExclusive(input.idempotencyKey, async () => {
+        const cached = replay('claim', input.idempotencyKey);
+        if (cached) return cached;
+        await afterReplayGate();
+        log('info', 'store.claim', { parcelId: input.id, result: 'ok' });
+        const parcel = parcels.get(input.id);
+        if (!parcel) {
+          throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
+        }
+        return remember(
+          'claim',
+          input.idempotencyKey,
+          applyTransition(parcel, 'claimed', 'claimed', input.at),
+        );
+      });
     },
 
     async expire(input) {
-      const cached = replay('expire', input.idempotencyKey);
-      if (cached) return cached;
-      log('info', 'store.expire', { parcelId: input.id, result: 'ok' });
-      const parcel = parcels.get(input.id);
-      if (!parcel) {
-        throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
-      }
-      return remember(
-        'expire',
-        input.idempotencyKey,
-        applyTransition(parcel, 'expired', 'expired', input.at),
-      );
+      return runExclusive(input.idempotencyKey, async () => {
+        const cached = replay('expire', input.idempotencyKey);
+        if (cached) return cached;
+        await afterReplayGate();
+        log('info', 'store.expire', { parcelId: input.id, result: 'ok' });
+        const parcel = parcels.get(input.id);
+        if (!parcel) {
+          throw problem(404, 'unknown_parcel', `unknown parcel ${input.id}`);
+        }
+        return remember(
+          'expire',
+          input.idempotencyKey,
+          applyTransition(parcel, 'expired', 'expired', input.at),
+        );
+      });
     },
 
     async getParcel(id) {

@@ -1,4 +1,4 @@
-import { openPool } from '../src/db/pool.js';
+import { createPool } from '../src/db/pool.js';
 import { createApp } from '../src/index.js';
 import { createPostgresStore } from '../src/stores/postgres.js';
 
@@ -8,17 +8,19 @@ if (!connectionString) {
   process.exit(1);
 }
 
-let pool;
+const pool = createPool(connectionString);
+const store = createPostgresStore(pool);
 try {
-  pool = await openPool(connectionString);
+  await store.ping();
 } catch {
+  await pool.end().catch(() => {});
   console.error(
     JSON.stringify({ message: 'database unavailable', result: 'fail' }),
   );
   process.exit(1);
 }
 
-const app = createApp({ store: createPostgresStore(pool) });
+const app = createApp({ store });
 const port = Number(process.env.PORT ?? 3000);
 app.server.listen(port, '127.0.0.1', () => {
   console.log(JSON.stringify({ message: 'listen', port }));

@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .stryker-tmp/
+reports/coverage-tmp/
 .DS_Store

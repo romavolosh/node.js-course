@@ -72,8 +72,65 @@ test('actor is required before any write', async () => {
     });
     assert.equal(denied.status, 401);
     assert.equal(denied.body.code, 'no_actor');
+
+    const shelfDenied = await call(port, '/shelves', {
+      method: 'POST',
+      actor: false,
+      body: { id: 's1', code: 'A-1', capacity: 1 },
+    });
+    assert.equal(shelfDenied.status, 401);
+    assert.equal(shelfDenied.body.code, 'no_actor');
+
+    await seed(port);
+    await call(port, '/parcels', { method: 'POST', body: parcelBody('p1') });
+
+    for (const path of [
+      '/parcels',
+      '/parcels/p1/notify',
+      '/parcels/p1/claim',
+      '/parcels/p1/expire',
+    ]) {
+      const body =
+        path === '/parcels'
+          ? parcelBody('p-denied')
+          : { at: '2026-10-01T12:00:00.000Z' };
+      const result = await call(port, path, {
+        method: 'POST',
+        actor: false,
+        body,
+      });
+      assert.equal(result.status, 401, path);
+      assert.equal(result.body.code, 'no_actor', path);
+    }
+
     const list = await call(port, '/parcels');
-    assert.deepEqual(list.body, []);
+    assert.equal(list.body.length, 1);
+  });
+});
+
+test('write bodies reject missing fields and non-objects', async () => {
+  await withDesk(async ({ port }) => {
+    const missingResident = await call(port, '/residents', {
+      method: 'POST',
+      body: { id: 'r1', name: 'Олена' },
+    });
+    assert.equal(missingResident.status, 400);
+    assert.equal(missingResident.body.code, 'bad_resident');
+
+    const arrayBody = await call(port, '/shelves', {
+      method: 'POST',
+      body: [{ id: 's1', code: 'A-1', capacity: 1 }],
+    });
+    assert.equal(arrayBody.status, 400);
+    assert.equal(arrayBody.body.code, 'bad_shelf');
+
+    await seed(port);
+    const missingParcel = await call(port, '/parcels', {
+      method: 'POST',
+      body: { id: 'p1', residentId: 'r1', shelfId: 's1' },
+    });
+    assert.equal(missingParcel.status, 400);
+    assert.equal(missingParcel.body.code, 'bad_parcel');
   });
 });
 

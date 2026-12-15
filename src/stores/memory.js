@@ -11,7 +11,6 @@ export function createMemoryStore() {
   const keyTail = new Map();
   let reads = 0;
   let broken = false;
-  let afterReplay = null;
 
   function read() {
     reads += 1;
@@ -29,10 +28,6 @@ export function createMemoryStore() {
       ),
     );
     return run;
-  }
-
-  async function afterReplayGate() {
-    if (afterReplay) await afterReplay();
   }
 
   function eventsOf(parcelId) {
@@ -108,23 +103,6 @@ export function createMemoryStore() {
       broken = true;
     },
 
-    blockAfterReplay() {
-      let release;
-      const gate = new Promise((resolve) => {
-        release = resolve;
-      });
-      let armed = true;
-      afterReplay = async () => {
-        if (!armed) return;
-        armed = false;
-        await gate;
-      };
-      return () => {
-        afterReplay = null;
-        release();
-      };
-    },
-
     async addResident(input) {
       log('info', 'store.addResident', { residentId: input.id, result: 'ok' });
       if (residents.has(input.id)) {
@@ -161,7 +139,6 @@ export function createMemoryStore() {
       return runExclusive(input.idempotencyKey, async () => {
         const cached = replay('receive', input.idempotencyKey);
         if (cached) return cached;
-        await afterReplayGate();
         log('info', 'store.receive', { parcelId: input.id, result: 'start' });
         if (!residents.has(input.residentId)) {
           throw problem(
@@ -214,7 +191,6 @@ export function createMemoryStore() {
       return runExclusive(input.idempotencyKey, async () => {
         const cached = replay('notify', input.idempotencyKey);
         if (cached) return cached;
-        await afterReplayGate();
         log('info', 'store.notify', { parcelId: input.id, result: 'ok' });
         const parcel = parcels.get(input.id);
         if (!parcel) {
@@ -232,7 +208,6 @@ export function createMemoryStore() {
       return runExclusive(input.idempotencyKey, async () => {
         const cached = replay('claim', input.idempotencyKey);
         if (cached) return cached;
-        await afterReplayGate();
         log('info', 'store.claim', { parcelId: input.id, result: 'ok' });
         const parcel = parcels.get(input.id);
         if (!parcel) {
@@ -250,7 +225,6 @@ export function createMemoryStore() {
       return runExclusive(input.idempotencyKey, async () => {
         const cached = replay('expire', input.idempotencyKey);
         if (cached) return cached;
-        await afterReplayGate();
         log('info', 'store.expire', { parcelId: input.id, result: 'ok' });
         const parcel = parcels.get(input.id);
         if (!parcel) {

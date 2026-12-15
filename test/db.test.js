@@ -263,7 +263,12 @@ test('the same scenarios run in a fresh postgres database', async () => {
       body: { id: 's3', code: 'C-1', capacity: 1 },
     });
     const beforeBreak = (await call(port, '/parcels')).body.length;
-    await pool.end();
+    const eventsBefore = await pool.query(
+      'SELECT count(*)::int AS n FROM events',
+    );
+    // receive без ключа: resident, shelf FOR UPDATE, shelf used+1, потім INSERT.
+    // Після 3-го query обриваємо бекенд - слот уже змінений у tx, події ще немає.
+    store.killBackendAfterQueries(3);
     const broken = await call(port, '/parcels', {
       method: 'POST',
       body: {
@@ -287,6 +292,10 @@ test('the same scenarios run in a fresh postgres database', async () => {
         parcels.some((parcel) => parcel.id === 'p-break'),
         false,
       );
+      const eventsAfter = await checkPool.query(
+        'SELECT count(*)::int AS n FROM events',
+      );
+      assert.equal(eventsAfter.rows[0].n, eventsBefore.rows[0].n);
     } finally {
       await checkPool.end();
     }

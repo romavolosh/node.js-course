@@ -42,6 +42,7 @@ function mapError(error) {
 export function createPostgresStore(pool) {
   let queries = 0;
   let broken = false;
+  let killAfterQueries = null;
 
   async function query(client, statement) {
     queries += 1;
@@ -50,6 +51,20 @@ export function createPostgresStore(pool) {
     try {
       const result = await client.query(statement.text, statement.values);
       log('info', 'db.query', { op, result: 'ok', rowCount: result.rowCount });
+      if (killAfterQueries !== null) {
+        killAfterQueries -= 1;
+        if (killAfterQueries === 0) {
+          killAfterQueries = null;
+          const pid = (await client.query('SELECT pg_backend_pid() AS pid'))
+            .rows[0].pid;
+          const killer = await pool.connect();
+          try {
+            await killer.query('SELECT pg_terminate_backend($1)', [pid]);
+          } finally {
+            killer.release();
+          }
+        }
+      }
       return result;
     } catch (error) {
       log('error', 'db.query', { op, result: 'fail' });
@@ -64,12 +79,17 @@ export function createPostgresStore(pool) {
     } catch (error) {
       throw mapError(error);
     }
+    // Обірваний бекенд шле 'error' у клієнт - глушимо, щоб не зірвати HTTP.
+    const ignoreClientError = () => {};
+    client.on('error', ignoreClientError);
+    let failed = false;
     try {
       await client.query('BEGIN');
       const result = await work(client);
       await client.query('COMMIT');
       return result;
     } catch (error) {
+      failed = true;
       try {
         await client.query('ROLLBACK');
       } catch {
@@ -77,7 +97,13 @@ export function createPostgresStore(pool) {
       }
       throw mapError(error);
     } finally {
-      client.release();
+      client.removeListener('error', ignoreClientError);
+      try {
+        // true = знищити клієнт, не повертати в пул після terminate.
+        client.release(failed);
+      } catch {
+        log('error', 'db.release', { result: 'fail' });
+      }
     }
   }
 
@@ -199,6 +225,11 @@ export function createPostgresStore(pool) {
 
     failNext() {
       broken = true;
+    },
+
+    /** Обірвати бекенд після N успішних query у поточному кроці (тест збою посеред tx). */
+    killBackendAfterQueries(count) {
+      killAfterQueries = count;
     },
 
     async ping() {

@@ -1,4 +1,4 @@
-.PHONY: help hooks check format lint boundaries deps test test-db build spec defense prove-hook report db
+.PHONY: help hooks check format lint boundaries deps test test-db build spec defense prove-hook report db load profile server-profile mutation
 
 help:
 	@printf '%s\n' \
@@ -41,6 +41,10 @@ load:
 profile:
 	node scripts/ensure-db.js
 	node scripts/profile.js
+
+server-profile:
+	node scripts/ensure-db.js
+	node scripts/server-profile.js
 
 mutation:
 	./node_modules/.bin/stryker run

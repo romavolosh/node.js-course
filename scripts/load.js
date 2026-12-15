@@ -118,31 +118,58 @@ async function timeGet(port, path) {
   return performance.now() - started;
 }
 
-async function measure(port, path) {
+function readServerCpu(pid) {
+  return new Promise((resolve) => {
+    const ps = spawn('ps', ['-o', 'time=', '-p', String(pid)]);
+    let out = '';
+    ps.stdout.on('data', (chunk) => {
+      out += chunk.toString();
+    });
+    ps.on('close', () => resolve(out.trim()));
+  });
+}
+
+function parseTimeToMs(time) {
+  const parts = time.trim().split(/[-:]/).map(Number);
+  if (parts.some((n) => Number.isNaN(n))) return 0;
+  if (parts.length === 2) return (parts[0] * 60 + parts[1]) * 1000;
+  if (parts.length === 3)
+    return (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000;
+  if (parts.length === 4)
+    return (
+      (parts[0] * 86400 + parts[1] * 3600 + parts[2] * 60 + parts[3]) * 1000
+    );
+  return 0;
+}
+
+async function measure(port, path, serverPid) {
   for (let i = 0; i < 3; i += 1) await timeGet(port, path);
   const roundsOut = [];
   for (let round = 0; round < rounds; round += 1) {
     const samples = [];
-    const cpuBefore = process.cpuUsage();
+    const cpuBefore = await readServerCpu(serverPid);
     const wallBefore = performance.now();
     for (let i = 0; i < perRound; i += 1)
       samples.push(await timeGet(port, path));
     const wall = performance.now() - wallBefore;
-    const cpu = process.cpuUsage(cpuBefore);
-    const cpuMs = (cpu.user + cpu.system) / 1000;
+    const cpuAfter = await readServerCpu(serverPid);
+    const cpuMs = Math.max(
+      0,
+      parseTimeToMs(cpuAfter) - parseTimeToMs(cpuBefore),
+    );
     roundsOut.push({
       ...summarize(samples),
       wallMs: Math.round(wall),
       cpuMs: Math.round(cpuMs),
-      waitMs: Math.round(wall - cpuMs),
+      waitMs: Math.round(Math.max(0, wall - cpuMs)),
     });
   }
   return roundsOut;
 }
 
-async function measureConcurrent(port) {
+async function measureConcurrent(port, serverPid) {
   const samples = [];
-  const cpuBefore = process.cpuUsage();
+  const cpuBefore = await readServerCpu(serverPid);
   const wallBefore = performance.now();
   for (let i = 0; i < perRound; i += 1) {
     const started = performance.now();
@@ -153,13 +180,13 @@ async function measureConcurrent(port) {
     samples.push(performance.now() - started);
   }
   const wall = performance.now() - wallBefore;
-  const cpu = process.cpuUsage(cpuBefore);
-  const cpuMs = (cpu.user + cpu.system) / 1000;
+  const cpuAfter = await readServerCpu(serverPid);
+  const cpuMs = Math.max(0, parseTimeToMs(cpuAfter) - parseTimeToMs(cpuBefore));
   return {
     ...summarize(samples),
     wallMs: Math.round(wall),
     cpuMs: Math.round(cpuMs),
-    waitMs: Math.round(wall - cpuMs),
+    waitMs: Math.round(Math.max(0, wall - cpuMs)),
   };
 }
 
@@ -232,10 +259,18 @@ try {
   const port = await reservePort();
   const server = startServer(isolated.connectionString, port);
   await server.ready;
-  const listFull = await measure(port, `/parcels?limit=${rows}`);
-  const listPage = await measure(port, `/parcels?limit=${pageLimit}`);
-  const one = await measure(port, '/parcels/p1');
-  const concurrent = await measureConcurrent(port);
+  const listFull = await measure(
+    port,
+    `/parcels?limit=${rows}`,
+    server.child.pid,
+  );
+  const listPage = await measure(
+    port,
+    `/parcels?limit=${pageLimit}`,
+    server.child.pid,
+  );
+  const one = await measure(port, '/parcels/p1', server.child.pid);
+  const concurrent = await measureConcurrent(port, server.child.pid);
   const mixed = await measureMixed(port);
   const rss = await new Promise((resolve) => {
     const ps = spawn('ps', ['-o', 'rss=', '-p', String(server.child.pid)]);
@@ -256,6 +291,7 @@ try {
 Рядків: parcels=${counts.rows[0].parcels}, events=${counts.rows[0].events}.
 Пам'ять процесу списку: rss=${rss} КБ.
 Команда: \`make load\`.
+cpu= у рядках нижче - час CPU процесу \`scripts/serve.js\` (\`ps time\`), не клієнта.
 p50 повний список (limit=${rows}): ${fullP50} мс.
 p50 зі лімітом (limit=${pageLimit}): ${pageP50} мс.
 

@@ -43,4 +43,4 @@ Killed.
 рахунок 71.24%; гілки 87.01%. Повторити після коміту тестів:
 `make check && make mutation`.
 
-/version: 2990865
+/version: 8284489

@@ -42,7 +42,9 @@ requireText(
     'adr/0006-ledger.md',
     'make load',
     'make profile',
+    'make server-profile',
     'reports/load.md',
+    'reports/server-profile.md',
   ],
   4000,
 );
